@@ -15,8 +15,8 @@ public class Main {
 	// ---------- Start ----------
 	public static void main(String[] args) {
 		//sample accounts
-		users.add(new User("joshua", "26-3088", "admin123", "ADMIN"));
-		users.add(new User("kent", "26-3089", "instructor123", "INSTRUCTOR"));
+		users.add(new User("joshua", "3088", "admin123", "ADMIN"));
+		users.add(new User("kent", "3089", "instructor123", "INSTRUCTOR"));
 		users.add(new Student("racman", "25-3098", "student123", "STUDENT", "BSIT", 2, 'D'));
 
 		mainMenu();
@@ -285,6 +285,8 @@ public class Main {
 		int count = readInt("Number of questions (1-20): ", 1, 20);
 		int timeLimit = readInt("Time limit in minutes (1-180): ", 1, 180);
 
+
+		//vince
 		System.out.println("\nSelect quiz type:");
 		System.out.println("1. Multiple Choice");
 		System.out.println("2. True or False");
@@ -325,7 +327,7 @@ public class Main {
 
 		boolean anyStudent = false;
 		for (User u : users) {
-			if (!(u instanceof Student)) continue;
+			if (!(u instanceof Student)) continue; 
 			Student s = (Student) u;
 			anyStudent = true;
 
@@ -439,10 +441,11 @@ public class Main {
 
 
 
-	// Create a new subject and assign it to an instructor
+	// Create a new subject and assign it to an instructor and block
 	static void createSubject() {
 		System.out.println("\n--- CREATE SUBJECT ---");
 
+		// 1. Enter subject name
 		String name;
 		while (true) {
 			name = readNonEmpty("Enter subject name: ");
@@ -452,6 +455,7 @@ public class Main {
 
 		Subject subject = new Subject(name, null);
 
+		// 2 & 3. Display list of instructors and enter instructor to assign subject to
 		if (hasInstructor()) {
 			User chosen = pickInstructor();
 			if (chosen == null) {
@@ -460,10 +464,30 @@ public class Main {
 				subject.instructor = chosen;
 				System.out.println("Assigned to " + chosen.name);
 
-				String label = pickBlock();
-				if (label == null) {
-					System.out.println("No block selected. You can assign a block later.");
+				// 4. Display available blocks for this subject and instructor
+				ArrayList<String> blocks = getAvailableBlocks();
+				if (blocks.isEmpty()) {
+					System.out.println("\nNo blocks available yet.");
+					while (true) {
+						System.out.print("Do you want to continue creating the subject without assigning it to a block? (y/n): ");
+						String ans = sc.nextLine().trim().toLowerCase();
+						if (ans.equals("y") || ans.equals("yes")) {
+							subjects.add(subject);
+							System.out.println("Subject \"" + subject.name + "\" (" + chosen.name + ") created without a block assigned.");
+							return;
+						} else if (ans.equals("n") || ans.equals("no")) {
+							System.out.println("Cancelled. Returning to Admin Dashboard.");
+							return;
+						}
+						System.out.println("Please enter y or n.");
+					}
 				} else {
+					System.out.println("\nAvailable blocks to assign " + subject.name + " (" + chosen.name + "):");
+					for (int i = 0; i < blocks.size(); i++) {
+						System.out.println((i + 1) + ". " + blocks.get(i));
+					}
+					int pick = readInt("Pick a block (1-" + blocks.size() + "): ", 1, blocks.size());
+					String label = blocks.get(pick - 1);
 					subject.blocks.add(label);
 					System.out.println(subject.name + " (" + chosen.name + ") assigned to block " + label + ".");
 				}
@@ -582,8 +606,8 @@ public class Main {
 		}
 	}
 
-	// Lists existing blocks to pick from, or lets the admin enter a new block manually (null if cancelled)
-	static String pickBlock() {
+	// Collects all unique blocks from registered students and existing subjects
+	static ArrayList<String> getAvailableBlocks() {
 		ArrayList<String> blocks = new ArrayList<>();
 		for (User u : users) {
 			if (u instanceof Student) {
@@ -597,6 +621,12 @@ public class Main {
 				if (!blocks.contains(b)) blocks.add(b);
 			}
 		}
+		return blocks;
+	}
+
+	// Lists existing blocks to pick from, or lets the admin enter a new block manually (null if cancelled)
+	static String pickBlock() {
+		ArrayList<String> blocks = getAvailableBlocks();
 
 		System.out.println("\nAvailable blocks:");
 		for (int i = 0; i < blocks.size(); i++) {
