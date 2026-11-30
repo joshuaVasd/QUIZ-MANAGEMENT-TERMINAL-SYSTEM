@@ -1,3 +1,6 @@
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 
 
@@ -282,6 +285,7 @@ public class Main {
 
 		int count = readInt("Number of questions (1-20): ", 1, 20);
 		int timeLimit = readInt("Time limit in minutes (1-180): ", 1, 180);
+		LocalDateTime deadline = readDeadline();
 
 
 		//vince
@@ -291,7 +295,7 @@ public class Main {
 		int typeChoice = readInt("Select (1-2): ", 1, 2);
 		String quizType = (typeChoice == 1) ? Quiz.MULTIPLE_CHOICE : Quiz.TRUE_OR_FALSE;
 
-		Quiz quiz = new Quiz(subject, name, instructor, timeLimit, quizType);
+		Quiz quiz = new Quiz(subject, name, instructor, timeLimit, quizType, deadline);
 
 		for (int i = 1; i <= count; i++) {
 			System.out.println("\n-- Question " + i + " of " + count + " --");
@@ -456,80 +460,103 @@ public class Main {
 	//                   ADMIN FEATURES
 	// =====================================================
 
-	// Approve or reject pending quizzes
+	// Approve or reject pending quizzes (filtered by subject, with loop to pick another quiz)
 	static void approveQuiz() {
 		while (true) {
 			System.out.println("\n--- APPROVE QUIZ ---");
 
+			// list all unique subjects
+			ArrayList<String> subjectNames = new ArrayList<>();
+			for (Subject sub : subjects) {
+				boolean listed = false;
+				for (String n : subjectNames) {
+					if (n.equalsIgnoreCase(sub.name)) listed = true;
+				}
+				if (!listed) subjectNames.add(sub.name);
+			}
+			for (Quiz q : quizzes) {
+				boolean listed = false;
+				for (String n : subjectNames) {
+					if (n.equalsIgnoreCase(q.subject)) listed = true;
+				}
+				if (!listed) subjectNames.add(q.subject);
+			}
+
+			if (subjectNames.isEmpty()) {
+				System.out.println("No subjects available yet.");
+				return;
+			}
+
+			System.out.println("Subjects:");
+			for (int i = 0; i < subjectNames.size(); i++) {
+				System.out.println("   " + (i + 1) + ". " + subjectNames.get(i));
+			}
+			int backOption = subjectNames.size() + 1;
+			System.out.println("   " + backOption + ". Back");
+			int subChoice = readInt("Pick a subject (1-" + backOption + "): ", 1, backOption);
+			if (subChoice == backOption) return;
+
+			String chosenSubject = subjectNames.get(subChoice - 1);
+
 			ArrayList<Quiz> pending = new ArrayList<>();
 			for (Quiz q : quizzes) {
-				if (q.status.equals(Quiz.PENDING)) {
+				if (q.status.equals(Quiz.PENDING) && q.subject.equalsIgnoreCase(chosenSubject)) {
 					pending.add(q);
-					q.quizInfo();
 				}
 			}
 
 			if (pending.isEmpty()) {
-				System.out.println("No quizzes waiting for approval.");
-				return;
-			}
-
-			System.out.print("Enter quiz name to review (blank to cancel): ");
-			String input = sc.nextLine().trim();
-			if (input.isEmpty()) {
-				System.out.println("Cancelled.");
-				return;
-			}
-
-			Quiz target = null;
-			for (Quiz q : pending) {
-				if (q.name.equalsIgnoreCase(input)) {
-					target = q;
-					break;
-				}
-			}
-
-			if (target == null) {
-				System.out.println("Quiz not found in the pending list.");
-				return;
-			}
-
-			// let the admin look through the questions before deciding
-			System.out.println("\nReviewing: " + target.subject + " - " + target.name + " [" + target.type + "]");
-			for (int i = 0; i < target.questions.size(); i++) {
-				Question q = target.questions.get(i);
-				q.display(i + 1);
-				System.out.println("   (Correct: " + (q.correct + 1) + ". " + q.choices[q.correct] + ")");
-			}
-
-			System.out.println("\n1. Approve");
-			System.out.println("2. Reject");
-			System.out.println("3. Cancel");
-			int decision = readInt("Select: ", 1, 3);
-
-			if (decision == 1) {
-				target.status = Quiz.APPROVED;
-				System.out.println("Quiz approved.");
-			} else if (decision == 2) {
-				target.status = Quiz.REJECTED;
-				System.out.println("Quiz rejected.");
+				System.out.println("No quizzes pending for this subject.");
 			} else {
-				System.out.println("Cancelled.");
-			}
-
-			boolean morePending = false;
-			for (Quiz q : quizzes) {
-				if (q.status.equals(Quiz.PENDING)) {
-					morePending = true;
-					break;
+				System.out.println("\nPending quizzes for " + chosenSubject + ":");
+				for (Quiz q : pending) {
+					q.quizInfo();
 				}
-			}
-			if (!morePending) {
-				return;
+
+				System.out.print("Enter quiz name to review (blank to cancel): ");
+				String input = sc.nextLine().trim();
+				if (!input.isEmpty()) {
+					Quiz target = null;
+					for (Quiz q : pending) {
+						if (q.name.equalsIgnoreCase(input)) {
+							target = q;
+							break;
+						}
+					}
+
+					if (target == null) {
+						System.out.println("Quiz not found in the pending list.");
+					} else {
+						// let the admin look through the questions before deciding
+						System.out.println("\nReviewing: " + target.subject + " - " + target.name + " [" + target.type + "]");
+						for (int i = 0; i < target.questions.size(); i++) {
+							Question q = target.questions.get(i);
+							q.display(i + 1);
+							System.out.println("   (Correct: " + (q.correct + 1) + ". " + q.choices[q.correct] + ")");
+						}
+
+						System.out.println("\n1. Approve");
+						System.out.println("2. Reject");
+						System.out.println("3. Cancel");
+						int decision = readInt("Select: ", 1, 3);
+
+						if (decision == 1) {
+							target.status = Quiz.APPROVED;
+							System.out.println("Quiz successfully published for students.");
+						} else if (decision == 2) {
+							target.status = Quiz.REJECTED;
+							System.out.println("Quiz rejected.");
+						} else {
+							System.out.println("Cancelled.");
+						}
+					}
+				} else {
+					System.out.println("Cancelled.");
+				}
 			}
 
 			while (true) {
-				System.out.print("\nDo you want to approve another quiz? (y/n): ");
+				System.out.print("\nPick another quiz? (y/n): ");
 				String again = sc.nextLine().trim().toLowerCase();
 				if (again.equals("y") || again.equals("yes")) {
 					break;
@@ -779,27 +806,66 @@ public class Main {
 		}
 	}
 
-	// List approved quizzes and let the student take one (once only)
+	// Display student's enrolled subjects, then list approved quizzes for the chosen subject and let them take one (once only)
 	static void viewAndTakeQuiz(Student student) {
-		System.out.println("\n--- AVAILABLE QUIZZES ---");
+		System.out.println("\n--- VIEW QUIZZES ---");
 
+		String blockLabel = student.course + " " + student.Year + "-" + student.Block;
+		ArrayList<String> enrolledSubjects = new ArrayList<>();
+		for (Subject sub : subjects) {
+			if (sub.instructor != null && sub.blocks.contains(blockLabel)) {
+				boolean listed = false;
+				for (String n : enrolledSubjects) {
+					if (n.equalsIgnoreCase(sub.name)) listed = true;
+				}
+				if (!listed) enrolledSubjects.add(sub.name);
+			}
+		}
+
+		if (enrolledSubjects.isEmpty()) {
+			System.out.println("No enrolled subjects available right now.");
+			return;
+		}
+
+		System.out.println("Enrolled subjects:");
+		for (int i = 0; i < enrolledSubjects.size(); i++) {
+			System.out.println("   " + (i + 1) + ". " + enrolledSubjects.get(i));
+		}
+		int backOption = enrolledSubjects.size() + 1;
+		System.out.println("   " + backOption + ". Back");
+		int subChoice = readInt("Pick a subject (1-" + backOption + "): ", 1, backOption);
+		if (subChoice == backOption) return;
+
+		String chosenSubject = enrolledSubjects.get(subChoice - 1);
+
+		System.out.println("\n--- AVAILABLE QUIZZES (" + chosenSubject + ") ---");
 		ArrayList<Quiz> available = new ArrayList<>();
 		for (Quiz q : quizzes) {
-			if (q.status.equals(Quiz.APPROVED) && quizReachesStudent(q, student)) {
+			if (q.status.equals(Quiz.APPROVED)
+					&& q.subject.equalsIgnoreCase(chosenSubject)
+					&& quizReachesStudent(q, student)) {
 				available.add(q);
 				QuizGrade g = findGrade(student, q.name);
-				String state = (g == null) ? "Not taken" : "Taken - " + g.Grade + "/" + g.total;
+				String state;
+				if (g != null) {
+					state = "Taken - " + g.Grade + "/" + g.total;
+				} else if (q.isPastDeadline()) {
+					state = "Closed (Past deadline)";
+				} else {
+					state = "Not taken";
+				}
 				System.out.println(q.subject + " - " + q.name
 						+ " | Type: " + q.type
 						+ " | Instructor: " + q.instructor.name
 						+ " | Items: " + q.questions.size()
 						+ " | Time: " + q.timeLimit + " min"
+						+ " | Deadline: " + q.formattedDeadline()
 						+ " | " + state);
 			}
 		}
 
 		if (available.isEmpty()) {
-			System.out.println("No quizzes available right now.");
+			System.out.println("No available quizzes for " + chosenSubject + ".");
 			return;
 		}
 
@@ -823,22 +889,31 @@ public class Main {
 			System.out.println("You already took this quiz. Retakes are not allowed.");
 			return;
 		}
+		if (target.isPastDeadline()) {
+			System.out.println("This quiz is closed. The deadline (" + target.formattedDeadline() + ") has passed.");
+			return;
+		}
 
 		takeQuiz(student, target);
 	}
 
 	static void takeQuiz(Student student, Quiz quiz) {
 		System.out.println("\n===== " + quiz.subject + " - " + quiz.name + " (" + quiz.type + ") =====");
-		System.out.println("Time limit: " + quiz.timeLimit + " minute(s). The timer starts now.");
+		System.out.println("Time limit: " + quiz.timeLimit + " minute(s) | Deadline: " + quiz.formattedDeadline());
+		System.out.println("The timer starts now.");
 		if (quiz.type.equals(Quiz.TRUE_OR_FALSE)) {
 			System.out.println("Answer with 1 (True) or 2 (False) for each question. Unanswered questions count as wrong.");
 		} else {
 			System.out.println("Answer with 1-4 for each question. Unanswered questions count as wrong.");
 		}
 
-		long deadline = System.currentTimeMillis() + quiz.timeLimit * 60L * 1000L;
+		long timerDeadline = System.currentTimeMillis() + quiz.timeLimit * 60L * 1000L;
+		long closeDeadline = quiz.deadline.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+		long deadline = Math.min(timerDeadline, closeDeadline);
 		int score = 0;
 		boolean timedOut = false;
+		int[] studentAnswers = new int[quiz.questions.size()];
+		Arrays.fill(studentAnswers, -1);
 
 		for (int i = 0; i < quiz.questions.size(); i++) {
 			long remaining = deadline - System.currentTimeMillis();
@@ -858,6 +933,7 @@ public class Main {
 				timedOut = true;
 				break;
 			}
+			studentAnswers[i] = answer;
 			if (q.isCorrect(answer)) score++;
 		}
 
@@ -869,7 +945,17 @@ public class Main {
 		student.addQuizGrade(new QuizGrade(quiz.subject, quiz.name, score, total));
 		quiz.takers++;
 
-		System.out.println("Quiz finished! Your score: " + score + "/" + total);
+		System.out.println("\n===== QUIZ RESULTS & ANSWER KEY =====");
+		for (int i = 0; i < quiz.questions.size(); i++) {
+			Question q = quiz.questions.get(i);
+			q.display(i + 1);
+			String yourAns = (studentAnswers[i] == -1)
+					? "Unanswered"
+					: (studentAnswers[i] + 1) + ". " + q.choices[studentAnswers[i]];
+			String correctAns = (q.correct + 1) + ". " + q.choices[q.correct];
+			System.out.println("   Your answer: " + yourAns + " | Answer key: " + correctAns);
+		}
+		System.out.println("\nQuiz finished! Your total score: " + score + "/" + total);
 	}
 
 	static String formatTime(long millis) {
@@ -917,147 +1003,174 @@ public class Main {
 	//                     USER MANAGEMENT
 	// =====================================================
 
-	// Add user: asks once, adds one user, then returns to the dashboard
+	// Add user: loops if admin wants to create another user
 	static void addUser() {
-		System.out.println("\n--- ADD USER ---");
-
-		// role (INSTRUCTOR / STUDENT only)
-		String role;
 		while (true) {
-			System.out.print("Enter role (Instructor/Student): ");
-			role = sc.nextLine().trim().toUpperCase();
-			if (role.equals("INSTRUCTOR") || role.equals("STUDENT")) {
-				break;
-			}
-			if (role.equals("ADMIN")) {
-				System.out.println("Admin accounts can't be created.");
-				continue;
-			}
-			System.out.println("Invalid role.");
-		}
+			System.out.println("\n--- ADD USER ---");
 
-		// name: one input in the format "Last name, First name M.I."
-		String name;
-		while (true) {
-			System.out.print("Enter name (Last name, First name M.I. - e.g. Dela Cruz, Juan P.): ");
-			String input = sc.nextLine().trim();
-			if (input.matches(NAME_FORMAT)) {
-				name = formatName(input);
-				break;
-			}
-			System.out.println("Invalid name format. Use: Last name, First name M.I. (example: Dela Cruz, Juan P.)");
-		}
-
-		// password
-		String password;
-		while (true) {
-			System.out.print("Enter password: ");
-			password = sc.nextLine();
-			if (password.length() >= 6) break;
-			System.out.println("Password must be at least 6 characters.");
-		}
-
-		// id (INSTRUCTOR: 0000, STUDENT: 00-0000, must be unique)
-		String idPattern = role.equals("INSTRUCTOR") ? "\\d{4}" : "\\d{2}-\\d{4}";
-		String idPrompt = role.equals("INSTRUCTOR")
-				? "Enter instructor ID (format 0000): "
-				: "Enter student ID (format 00-0000): ";
-		String idError = role.equals("INSTRUCTOR")
-				? "Invalid ID format. Use 4 digits (example: 3089)."
-				: "Invalid ID format. Use 2 digits, a dash, then 4 digits (example: 26-3088).";
-
-		String newId;
-		while (true) {
-			System.out.print(idPrompt);
-			newId = sc.nextLine().trim();
-			if (!newId.matches(idPattern)) {
-				System.out.println(idError);
-				continue;
-			}
-			if (idExists(newId)) {
-				System.out.println("That ID is already taken.");
-				continue;
-			}
-			break;
-		}
-
-		if (role.equals("STUDENT")) {
-			int year = readInt("Enter year (1-4): ", 1, 4);
-
-			char block;
+			// role (INSTRUCTOR / STUDENT only)
+			String role;
 			while (true) {
-				System.out.print("Enter block (single letter): ");
-				String b = sc.nextLine().trim().toUpperCase();
-				if (b.length() == 1 && Character.isLetter(b.charAt(0))) {
-					block = b.charAt(0);
+				System.out.print("Enter role (Instructor/Student): ");
+				role = sc.nextLine().trim().toUpperCase();
+				if (role.equals("INSTRUCTOR") || role.equals("STUDENT")) {
 					break;
 				}
-				System.out.println("Block must be a single letter.");
+				if (role.equals("ADMIN")) {
+					System.out.println("Admin accounts can't be created.");
+					continue;
+				}
+				System.out.println("Invalid role.");
 			}
 
-			users.add(new Student(name, newId, password, role, "BSIT", year, block));
-		} else {
-			users.add(new User(name, newId, password, role));
-		}
+			// name: one input in the format "Last name, First name M.I."
+			String name;
+			while (true) {
+				System.out.print("Enter name (Last name, First name M.I. - e.g. Dela Cruz, Juan P.): ");
+				String input = sc.nextLine().trim();
+				if (input.matches(NAME_FORMAT)) {
+					name = formatName(input);
+					break;
+				}
+				System.out.println("Invalid name format. Use: Last name, First name M.I. (example: Dela Cruz, Juan P.)");
+			}
 
-		System.out.println("User added!");
+			// password
+			String password;
+			while (true) {
+				System.out.print("Enter password: ");
+				password = sc.nextLine();
+				if (password.length() >= 6) break;
+				System.out.println("Password must be at least 6 characters.");
+			}
+
+			// id (INSTRUCTOR: 0000, STUDENT: 00-0000, must be unique)
+			String idPattern = role.equals("INSTRUCTOR") ? "\\d{4}" : "\\d{2}-\\d{4}";
+			String idPrompt = role.equals("INSTRUCTOR")
+					? "Enter instructor ID (format 0000): "
+					: "Enter student ID (format 00-0000): ";
+			String idError = role.equals("INSTRUCTOR")
+					? "Invalid ID format. Use 4 digits (example: 3089)."
+					: "Invalid ID format. Use 2 digits, a dash, then 4 digits (example: 26-3088).";
+
+			String newId;
+			while (true) {
+				System.out.print(idPrompt);
+				newId = sc.nextLine().trim();
+				if (!newId.matches(idPattern)) {
+					System.out.println(idError);
+					continue;
+				}
+				if (idExists(newId)) {
+					System.out.println("That ID is already taken.");
+					continue;
+				}
+				break;
+			}
+
+			if (role.equals("STUDENT")) {
+				int year = readInt("Enter year (1-4): ", 1, 4);
+
+				char block;
+				while (true) {
+					System.out.print("Enter block (single letter): ");
+					String b = sc.nextLine().trim().toUpperCase();
+					if (b.length() == 1 && Character.isLetter(b.charAt(0))) {
+						block = b.charAt(0);
+						break;
+					}
+					System.out.println("Block must be a single letter.");
+				}
+
+				users.add(new Student(name, newId, password, role, "BSIT", year, block));
+			} else {
+				users.add(new User(name, newId, password, role));
+			}
+
+			System.out.println("User added! ID: " + newId);
+
+			while (true) {
+				System.out.print("\nCreate another user? (y/n): ");
+				String again = sc.nextLine().trim().toLowerCase();
+				if (again.equals("y") || again.equals("yes")) {
+					break;
+				} else if (again.equals("n") || again.equals("no")) {
+					return;
+				}
+				System.out.println("Please enter y or n.");
+			}
+		}
 	}
 
-	// Remove user by ID (with safety checks and confirmation)
+	// Remove user by ID (loops on not found / cancel, and asks to remove another user)
 	static void removeUser(User currentAdmin) {
 		System.out.println("\n--- REMOVE USER ---");
 		viewUsers();
 
-		System.out.print("Enter ID of user to remove (blank to cancel): ");
-		String id = sc.nextLine().trim();
-		if (id.isEmpty()) {
-			System.out.println("Cancelled.");
-			return;
-		}
-
-		User target = null;
-		for (User u : users) {
-			if (u.id.equals(id)) {
-				target = u;
-				break;
+		while (true) {
+			System.out.print("\nEnter ID of user to remove (blank to go back): ");
+			String id = sc.nextLine().trim();
+			if (id.isEmpty()) {
+				System.out.println("Cancelled.");
+				return;
 			}
-		}
 
-		if (target == null) {
-			System.out.println("User not found.");
-			return;
-		}
-		if (target == currentAdmin) {
-			System.out.println("You can't remove the account you're logged in with.");
-			return;
-		}
-
-		System.out.print("Remove " + target.name + " (" + target.role + ")? (y/n): ");
-		if (sc.nextLine().trim().equalsIgnoreCase("y")) {
-			users.remove(target);
-			// an instructor's quizzes go away with them
-			final User removed = target;
-			quizzes.removeIf(q -> q.instructor == removed);
-			// subjects they handled become unassigned
-			Iterator<Subject> it = subjects.iterator();
-			while (it.hasNext()) {
-				Subject sub = it.next();
-				if (sub.instructor != removed) continue;
-
-				boolean sharedWithOthers = false;
-				for (Subject other : subjects) {
-					if (other != sub && other.name.equalsIgnoreCase(sub.name)) sharedWithOthers = true;
-				}
-				if (sharedWithOthers) {
-					it.remove();              // another instructor still teaches it
-				} else {
-					sub.instructor = null;    // keep the subject, just unassigned
-					sub.blocks.clear();
+			User target = null;
+			for (User u : users) {
+				if (u.id.equals(id)) {
+					target = u;
+					break;
 				}
 			}
-			System.out.println("User removed.");
-		} else {
-			System.out.println("Cancelled.");
+
+			if (target == null) {
+				System.out.println("User does not exist.");
+				continue;
+			}
+			if (target == currentAdmin) {
+				System.out.println("You can't remove the account you're logged in with.");
+				continue;
+			}
+
+			System.out.print("Confirm removal of " + target.name + " (" + target.role + ")? (y/n): ");
+			if (sc.nextLine().trim().equalsIgnoreCase("y")) {
+				users.remove(target);
+				// an instructor's quizzes go away with them
+				final User removed = target;
+				quizzes.removeIf(q -> q.instructor == removed);
+				// subjects they handled become unassigned
+				Iterator<Subject> it = subjects.iterator();
+				while (it.hasNext()) {
+					Subject sub = it.next();
+					if (sub.instructor != removed) continue;
+
+					boolean sharedWithOthers = false;
+					for (Subject other : subjects) {
+						if (other != sub && other.name.equalsIgnoreCase(sub.name)) sharedWithOthers = true;
+					}
+					if (sharedWithOthers) {
+						it.remove();              // another instructor still teaches it
+					} else {
+						sub.instructor = null;    // keep the subject, just unassigned
+						sub.blocks.clear();
+					}
+				}
+				System.out.println("User has successfully been removed.");
+
+				while (true) {
+					System.out.print("\nRemove another user? (y/n): ");
+					String again = sc.nextLine().trim().toLowerCase();
+					if (again.equals("y") || again.equals("yes")) {
+						viewUsers();
+						break;
+					} else if (again.equals("n") || again.equals("no")) {
+						return;
+					}
+					System.out.println("Please enter y or n.");
+				}
+			} else {
+				System.out.println("Cancelled.");
+			}
 		}
 	}
 
@@ -1171,6 +1284,23 @@ public class Main {
 			String s = sc.nextLine().trim();
 			if (!s.isEmpty()) return s;
 			System.out.println("This can't be empty.");
+		}
+	}
+
+	// Asks until the user enters a valid future deadline in yyyy-MM-dd HH:mm format
+	static LocalDateTime readDeadline() {
+		while (true) {
+			System.out.print("Enter deadline (yyyy-MM-dd HH:mm, e.g. 2026-12-31 23:59): ");
+			String input = sc.nextLine().trim();
+			try {
+				LocalDateTime dt = LocalDateTime.parse(input, Quiz.DEADLINE_FORMAT);
+				if (dt.isAfter(LocalDateTime.now())) {
+					return dt;
+				}
+				System.out.println("Deadline must be in the future.");
+			} catch (DateTimeParseException e) {
+				System.out.println("Invalid date/time format. Use yyyy-MM-dd HH:mm (example: 2026-12-31 23:59).");
+			}
 		}
 	}
 
