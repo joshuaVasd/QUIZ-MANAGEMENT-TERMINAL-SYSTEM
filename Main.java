@@ -190,14 +190,12 @@ public class Main {
 	static void manageSubjects() {
 		System.out.println("\n--- CREATE/ASSIGN SUBJECT ---");
 		System.out.println("1. Create subject and assign to an instructor");
-		System.out.println("2. Assign existing subject to an instructor");
-		System.out.println("3. Assign an instructor's subject to a block");
-		System.out.println("4. Back");
-		int choice = readInt("Select: ", 1, 4);
+		System.out.println("2. Assign existing subject to an instructor/block");
+		System.out.println("3. Back");
+		int choice = readInt("Select: ", 1, 3);
 
 		if (choice == 1) createSubject();
 		else if (choice == 2) assignSubject();
-		else if (choice == 3) assignSubjectToBlock();
 	}
 
 	// ---------- instructor ----------
@@ -321,54 +319,134 @@ public class Main {
 		System.out.println("\nQuiz \"" + quiz.name + "\" (" + quiz.type + ") created. Status: PENDING - waiting for admin approval.");
 	}
 
-	// Show every student's grades for quizzes made by this instructor
+	// Show grades by subject for quizzes made by this instructor (all students or a specific student)
 	static void viewStudentGrades(User instructor) {
 		System.out.println("\n--- STUDENT GRADES ---");
 
-		boolean anyStudent = false;
+		// collect subjects that have at least one grade for this instructor's quizzes
+		ArrayList<String> subjectsWithGrades = new ArrayList<>();
 		for (User u : users) {
-			if (!(u instanceof Student)) continue; 
+			if (!(u instanceof Student)) continue;
 			Student s = (Student) u;
-			anyStudent = true;
-
-			System.out.println();
-			s.userInfo();
-
-			boolean hasGrade = false;
 			for (QuizGrade g : s.grades) {
 				Quiz q = findQuiz(g.quizName);
 				if (q != null && q.instructor == instructor) {
-					System.out.print("   ");
-					g.viewQuizGrade();
-					hasGrade = true;
+					boolean listed = false;
+					for (String subName : subjectsWithGrades) {
+						if (subName.equalsIgnoreCase(g.quizSubject)) listed = true;
+					}
+					if (!listed) subjectsWithGrades.add(g.quizSubject);
 				}
-			}
-			if (!hasGrade) {
-				System.out.println("   No grades for your quizzes yet.");
 			}
 		}
 
-		if (!anyStudent) {
-			System.out.println("No students registered.");
+		if (subjectsWithGrades.isEmpty()) {
+			System.out.println("No grades for your quizzes yet.");
+			return;
+		}
+
+		System.out.println("Subjects with grades:");
+		for (int i = 0; i < subjectsWithGrades.size(); i++) {
+			System.out.println("   " + (i + 1) + ". " + subjectsWithGrades.get(i));
+		}
+		int backOption = subjectsWithGrades.size() + 1;
+		System.out.println("   " + backOption + ". Back");
+		int subChoice = readInt("Pick a subject (1-" + backOption + "): ", 1, backOption);
+		if (subChoice == backOption) return;
+
+		String chosenSubject = subjectsWithGrades.get(subChoice - 1);
+
+		// collect students who have grades in the chosen subject for this instructor
+		ArrayList<Student> studentsWithGrades = new ArrayList<>();
+		for (User u : users) {
+			if (!(u instanceof Student)) continue;
+			Student s = (Student) u;
+			for (QuizGrade g : s.grades) {
+				Quiz q = findQuiz(g.quizName);
+				if (q != null && q.instructor == instructor && g.quizSubject.equalsIgnoreCase(chosenSubject)) {
+					studentsWithGrades.add(s);
+					break;
+				}
+			}
+		}
+
+		System.out.println("\n--- " + chosenSubject + " GRADES ---");
+		System.out.println("1. View all students' grades");
+		System.out.println("2. View a specific student's grades");
+		System.out.println("3. Back");
+		int viewChoice = readInt("Select: ", 1, 3);
+
+		if (viewChoice == 1) {
+			for (Student s : studentsWithGrades) {
+				System.out.println();
+				s.userInfo();
+				for (QuizGrade g : s.grades) {
+					Quiz q = findQuiz(g.quizName);
+					if (q != null && q.instructor == instructor && g.quizSubject.equalsIgnoreCase(chosenSubject)) {
+						System.out.print("   ");
+						g.viewQuizGrade();
+					}
+				}
+			}
+		} else if (viewChoice == 2) {
+			System.out.println("\nStudents with grades in " + chosenSubject + ":");
+			for (int i = 0; i < studentsWithGrades.size(); i++) {
+				Student s = studentsWithGrades.get(i);
+				System.out.println("   " + (i + 1) + ". " + s.name + " (" + s.id + ") | " + s.course + " " + s.Year + "-" + s.Block);
+			}
+			int stuChoice = readInt("Pick a student (1-" + studentsWithGrades.size() + "): ", 1, studentsWithGrades.size());
+			Student chosenStudent = studentsWithGrades.get(stuChoice - 1);
+
+			System.out.println();
+			chosenStudent.userInfo();
+			for (QuizGrade g : chosenStudent.grades) {
+				Quiz q = findQuiz(g.quizName);
+				if (q != null && q.instructor == instructor && g.quizSubject.equalsIgnoreCase(chosenSubject)) {
+					System.out.print("   ");
+					g.viewQuizGrade();
+				}
+			}
 		}
 	}
 
-	// Show status of every quiz this instructor created
+	// Show status of quizzes this instructor created, filtered by chosen subject
 	static void viewCreatedQuizStatus(User instructor) {
 		System.out.println("\n--- MY QUIZZES ---");
 
-		boolean any = false;
+		ArrayList<String> subjectsWithQuizzes = new ArrayList<>();
 		for (Quiz q : quizzes) {
 			if (q.instructor == instructor) {
+				boolean listed = false;
+				for (String subName : subjectsWithQuizzes) {
+					if (subName.equalsIgnoreCase(q.subject)) listed = true;
+				}
+				if (!listed) subjectsWithQuizzes.add(q.subject);
+			}
+		}
+
+		if (subjectsWithQuizzes.isEmpty()) {
+			System.out.println("You haven't created any quizzes yet.");
+			return;
+		}
+
+		System.out.println("Subjects with quizzes:");
+		for (int i = 0; i < subjectsWithQuizzes.size(); i++) {
+			System.out.println("   " + (i + 1) + ". " + subjectsWithQuizzes.get(i));
+		}
+		int backOption = subjectsWithQuizzes.size() + 1;
+		System.out.println("   " + backOption + ". Back");
+		int choice = readInt("Pick a subject (1-" + backOption + "): ", 1, backOption);
+		if (choice == backOption) return;
+
+		String chosenSubject = subjectsWithQuizzes.get(choice - 1);
+		System.out.println("\n--- " + chosenSubject + " QUIZZES ---");
+		for (Quiz q : quizzes) {
+			if (q.instructor == instructor && q.subject.equalsIgnoreCase(chosenSubject)) {
 				q.quizInfo();
 				if (q.status.equals(Quiz.APPROVED)) {
 					System.out.println("     Students who took it: " + q.takers);
 				}
-				any = true;
 			}
-		}
-		if (!any) {
-			System.out.println("You haven't created any quizzes yet.");
 		}
 	}
 
@@ -380,62 +458,86 @@ public class Main {
 
 	// Approve or reject pending quizzes
 	static void approveQuiz() {
-		System.out.println("\n--- APPROVE QUIZ ---");
+		while (true) {
+			System.out.println("\n--- APPROVE QUIZ ---");
 
-		ArrayList<Quiz> pending = new ArrayList<>();
-		for (Quiz q : quizzes) {
-			if (q.status.equals(Quiz.PENDING)) {
-				pending.add(q);
-				q.quizInfo();
+			ArrayList<Quiz> pending = new ArrayList<>();
+			for (Quiz q : quizzes) {
+				if (q.status.equals(Quiz.PENDING)) {
+					pending.add(q);
+					q.quizInfo();
+				}
 			}
-		}
 
-		if (pending.isEmpty()) {
-			System.out.println("No quizzes waiting for approval.");
-			return;
-		}
-
-		System.out.print("Enter quiz name to review (blank to cancel): ");
-		String input = sc.nextLine().trim();
-		if (input.isEmpty()) {
-			System.out.println("Cancelled.");
-			return;
-		}
-
-		Quiz target = null;
-		for (Quiz q : pending) {
-			if (q.name.equalsIgnoreCase(input)) {
-				target = q;
-				break;
+			if (pending.isEmpty()) {
+				System.out.println("No quizzes waiting for approval.");
+				return;
 			}
-		}
 
-		if (target == null) {
-			System.out.println("Quiz not found in the pending list.");
-			return;
-		}
+			System.out.print("Enter quiz name to review (blank to cancel): ");
+			String input = sc.nextLine().trim();
+			if (input.isEmpty()) {
+				System.out.println("Cancelled.");
+				return;
+			}
 
-		// let the admin look through the questions before deciding
-		System.out.println("\nReviewing: " + target.subject + " - " + target.name + " [" + target.type + "]");
-		for (int i = 0; i < target.questions.size(); i++) {
-			Question q = target.questions.get(i);
-			q.display(i + 1);
-			System.out.println("   (Correct: " + (q.correct + 1) + ". " + q.choices[q.correct] + ")");
-		}
+			Quiz target = null;
+			for (Quiz q : pending) {
+				if (q.name.equalsIgnoreCase(input)) {
+					target = q;
+					break;
+				}
+			}
 
-		System.out.println("\n1. Approve");
-		System.out.println("2. Reject");
-		System.out.println("3. Cancel");
-		int decision = readInt("Select: ", 1, 3);
+			if (target == null) {
+				System.out.println("Quiz not found in the pending list.");
+				return;
+			}
 
-		if (decision == 1) {
-			target.status = Quiz.APPROVED;
-			System.out.println("Quiz approved.");
-		} else if (decision == 2) {
-			target.status = Quiz.REJECTED;
-			System.out.println("Quiz rejected.");
-		} else {
-			System.out.println("Cancelled.");
+			// let the admin look through the questions before deciding
+			System.out.println("\nReviewing: " + target.subject + " - " + target.name + " [" + target.type + "]");
+			for (int i = 0; i < target.questions.size(); i++) {
+				Question q = target.questions.get(i);
+				q.display(i + 1);
+				System.out.println("   (Correct: " + (q.correct + 1) + ". " + q.choices[q.correct] + ")");
+			}
+
+			System.out.println("\n1. Approve");
+			System.out.println("2. Reject");
+			System.out.println("3. Cancel");
+			int decision = readInt("Select: ", 1, 3);
+
+			if (decision == 1) {
+				target.status = Quiz.APPROVED;
+				System.out.println("Quiz approved.");
+			} else if (decision == 2) {
+				target.status = Quiz.REJECTED;
+				System.out.println("Quiz rejected.");
+			} else {
+				System.out.println("Cancelled.");
+			}
+
+			boolean morePending = false;
+			for (Quiz q : quizzes) {
+				if (q.status.equals(Quiz.PENDING)) {
+					morePending = true;
+					break;
+				}
+			}
+			if (!morePending) {
+				return;
+			}
+
+			while (true) {
+				System.out.print("\nDo you want to approve another quiz? (y/n): ");
+				String again = sc.nextLine().trim().toLowerCase();
+				if (again.equals("y") || again.equals("yes")) {
+					break;
+				} else if (again.equals("n") || again.equals("no")) {
+					return;
+				}
+				System.out.println("Please enter y or n.");
+			}
 		}
 	}
 
@@ -500,10 +602,10 @@ public class Main {
 		System.out.println("Subject created.");
 	}
 
-	// Assign an existing subject to an instructor.
+	// Assign an existing subject to an instructor and/or assign their subject to a block.
 	// Several instructors can teach the same subject; each one gets their own entry.
 	static void assignSubject() {
-		System.out.println("\n--- ASSIGN SUBJECT TO INSTRUCTOR ---");
+		System.out.println("\n--- ASSIGN SUBJECT TO INSTRUCTOR / BLOCK ---");
 
 		if (subjects.isEmpty()) {
 			System.out.println("No subjects yet. Create one first.");
@@ -534,20 +636,21 @@ public class Main {
 			return;
 		}
 
-		if (findSubject(subjectName, chosen) != null) {
-			System.out.println(chosen.name + " already has " + subjectName + ".");
-			return;
-		}
-
-		// reuse the entry if the subject has no instructor yet, otherwise add a new one
-		Subject target = findSubject(subjectName, null);
+		Subject target = findSubject(subjectName, chosen);
 		if (target != null) {
-			target.instructor = chosen;
+			System.out.println(chosen.name + " already teaches " + subjectName
+					+ ". Current blocks: " + (target.blocks.isEmpty() ? "(none)" : String.join(", ", target.blocks)));
 		} else {
-			target = new Subject(subjectName, chosen);
-			subjects.add(target);
+			// reuse the entry if the subject has no instructor yet, otherwise add a new one
+			target = findSubject(subjectName, null);
+			if (target != null) {
+				target.instructor = chosen;
+			} else {
+				target = new Subject(subjectName, chosen);
+				subjects.add(target);
+			}
+			System.out.println("Assigned " + subjectName + " to " + chosen.name);
 		}
-		System.out.println("Assigned " + subjectName + " to " + chosen.name);
 
 		String label = pickBlock();
 		if (label == null) {
@@ -555,55 +658,28 @@ public class Main {
 		} else if (target.blocks.contains(label)) {
 			System.out.println(target.name + " (" + chosen.name + ") is already assigned to " + label + ".");
 		} else {
-			target.blocks.add(label);
-			System.out.println(target.name + " (" + chosen.name + ") assigned to block " + label + ".");
+			User existingInstructor = findSubjectInstructorForBlock(target.name, label);
+			if (existingInstructor != null) {
+				System.out.println("Cannot assign: " + existingInstructor.name + " is already teaching "
+						+ target.name + " in " + label + ".");
+			} else {
+				target.blocks.add(label);
+				System.out.println(target.name + " (" + chosen.name + ") assigned to block " + label
+						+ ". Only this instructor's " + target.name + " quizzes will reach that block.");
+			}
 		}
 	}
 
-	// Assign one instructor's subject to a block, so that block only gets that instructor's quizzes
-	static void assignSubjectToBlock() {
-		System.out.println("\n--- ASSIGN INSTRUCTOR'S SUBJECT TO BLOCK ---");
-
-		if (!hasInstructor()) {
-			System.out.println("No instructors registered.");
-			return;
-		}
-
-		User instructor = pickInstructor();
-		if (instructor == null) {
-			System.out.println("Cancelled.");
-			return;
-		}
-
-		ArrayList<Subject> theirs = new ArrayList<>();
+	// Returns the instructor already teaching this subject in the given block, or null if none
+	static User findSubjectInstructorForBlock(String subjectName, String block) {
 		for (Subject sub : subjects) {
-			if (sub.instructor == instructor) theirs.add(sub);
+			if (sub.instructor != null
+					&& sub.name.equalsIgnoreCase(subjectName)
+					&& sub.blocks.contains(block)) {
+				return sub.instructor;
+			}
 		}
-		if (theirs.isEmpty()) {
-			System.out.println(instructor.name + " has no assigned subjects yet.");
-			return;
-		}
-
-		System.out.println("\nSubjects of " + instructor.name + ":");
-		for (int i = 0; i < theirs.size(); i++) {
-			System.out.print((i + 1) + ". ");
-			theirs.get(i).subjectInfo();
-		}
-		Subject subject = theirs.get(readInt("Pick a subject (1-" + theirs.size() + "): ", 1, theirs.size()) - 1);
-
-		String label = pickBlock();
-		if (label == null) {
-			System.out.println("Cancelled.");
-			return;
-		}
-
-		if (subject.blocks.contains(label)) {
-			System.out.println(subject.name + " (" + instructor.name + ") is already assigned to " + label + ".");
-		} else {
-			subject.blocks.add(label);
-			System.out.println(subject.name + " (" + instructor.name + ") assigned to block " + label
-					+ ". Only this instructor's " + subject.name + " quizzes will reach that block.");
-		}
+		return null;
 	}
 
 	// Collects all unique blocks from registered students and existing subjects
@@ -624,18 +700,20 @@ public class Main {
 		return blocks;
 	}
 
-	// Lists existing blocks to pick from, or lets the admin enter a new block manually (null if cancelled)
+	// Lists existing blocks to pick from (null if none available or cancelled)
 	static String pickBlock() {
 		ArrayList<String> blocks = getAvailableBlocks();
+		if (blocks.isEmpty()) {
+			System.out.println("\nNo blocks available yet.");
+			return null;
+		}
 
 		System.out.println("\nAvailable blocks:");
 		for (int i = 0; i < blocks.size(); i++) {
 			System.out.println((i + 1) + ". " + blocks.get(i));
 		}
-		int manualOption = blocks.size() + 1;
-		System.out.println(manualOption + ". Enter a new block manually");
 
-		System.out.print("Pick a block (1-" + manualOption + ", blank to cancel): ");
+		System.out.print("Pick a block (1-" + blocks.size() + ", blank to cancel): ");
 		String input = sc.nextLine().trim();
 		if (input.isEmpty()) return null;
 
@@ -643,20 +721,6 @@ public class Main {
 			int n = Integer.parseInt(input);
 			if (n >= 1 && n <= blocks.size()) {
 				return blocks.get(n - 1);
-			}
-			if (n == manualOption) {
-				int year = readInt("Enter year (1-4): ", 1, 4);
-				char block;
-				while (true) {
-					System.out.print("Enter block (single letter): ");
-					String b = sc.nextLine().trim().toUpperCase();
-					if (b.length() == 1 && Character.isLetter(b.charAt(0))) {
-						block = b.charAt(0);
-						break;
-					}
-					System.out.println("Block must be a single letter.");
-				}
-				return "BSIT" + " " + year + "-" + block;
 			}
 		} catch (NumberFormatException e) {
 			// fall through
@@ -819,7 +883,32 @@ public class Main {
 			System.out.println("No grades yet.");
 			return;
 		}
-		student.grades();
+
+		ArrayList<String> subjectsWithGrades = new ArrayList<>();
+		for (QuizGrade g : student.grades) {
+			boolean listed = false;
+			for (String subName : subjectsWithGrades) {
+				if (subName.equalsIgnoreCase(g.quizSubject)) listed = true;
+			}
+			if (!listed) subjectsWithGrades.add(g.quizSubject);
+		}
+
+		System.out.println("Subjects with grades:");
+		for (int i = 0; i < subjectsWithGrades.size(); i++) {
+			System.out.println("   " + (i + 1) + ". " + subjectsWithGrades.get(i));
+		}
+		int backOption = subjectsWithGrades.size() + 1;
+		System.out.println("   " + backOption + ". Back");
+		int choice = readInt("Pick a subject (1-" + backOption + "): ", 1, backOption);
+		if (choice == backOption) return;
+
+		String chosenSubject = subjectsWithGrades.get(choice - 1);
+		System.out.println("\n--- " + chosenSubject + " GRADES ---");
+		for (QuizGrade g : student.grades) {
+			if (g.quizSubject.equalsIgnoreCase(chosenSubject)) {
+				g.viewQuizGrade();
+			}
+		}
 	}
 
 
@@ -911,7 +1000,7 @@ public class Main {
 			users.add(new User(name, newId, password, role));
 		}
 
-		System.out.println("User added. ID: " + newId);
+		System.out.println("User added!");
 	}
 
 	// Remove user by ID (with safety checks and confirmation)
