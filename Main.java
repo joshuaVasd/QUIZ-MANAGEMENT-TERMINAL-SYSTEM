@@ -116,14 +116,19 @@ public class Main {
 				System.out.println("User not found");
 				continue;
 			}
-
+			
 			System.out.print("Enter new password: ");
 			String newPassword = sc.nextLine().trim();
 
+			if(newPassword.length() < 6){
+				System.out.println("Password cannot be less than 6 characters");
+				continue;
+			}
 			if (newPassword.isEmpty()) {
 				System.out.println("Password cannot be empty.");
 				continue;
 			}
+
 			found.password = newPassword;
 			System.out.println("Password Updated");
 			return;
