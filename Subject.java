@@ -9,4 +9,8 @@ public class Subject {
         this.name = name;
         this.instructor = instructor;
     }
+
+    public String formattedBlocks() {
+        return blocks.isEmpty() ? "(none)" : String.join(", ", blocks);
+    }
 }

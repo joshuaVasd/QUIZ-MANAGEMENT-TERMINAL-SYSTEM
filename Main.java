@@ -20,7 +20,7 @@ public class Main {
 		//sample accounts
 		users.add(new User("Monera, Joshua M.", "3088", "admin123", "ADMIN"));
 		users.add(new User("Ricafrente, Kent Justine L.", "3089", "instructor123", "INSTRUCTOR"));
-		users.add(new Student("Manggis, Racman M.", "25-3098", "student123", "STUDENT", "BSIT", 2, 'D'));
+		users.add(new Student("Manggis, Racman M.", "25-3098", "student123", "BSIT", 2, 'D'));
 
 		mainMenu();
 	}
@@ -133,9 +133,7 @@ public class Main {
 			instructorDashboard(user);
 			break;
 		case "STUDENT":
-			if (user instanceof Student) {
-				studentDashboard((Student) user);
-			}
+			studentDashboard((Student) user);
 			break;
 		}
 	}
@@ -362,7 +360,7 @@ public class Main {
 			System.out.println("\nStudents with grades in " + chosenSubject + ":");
 			for (int i = 0; i < studentsWithGrades.size(); i++) {
 				Student s = studentsWithGrades.get(i);
-				System.out.println("   " + (i + 1) + ". " + s.name + " (" + s.id + ") | " + s.course + " " + s.Year + "-" + s.Block);
+				System.out.println("   " + (i + 1) + ". " + s.name + " (" + s.id + ") | " + s.getBlockLabel());
 			}
 			int stuChoice = readInt("Pick a student (1-" + studentsWithGrades.size() + "): ", 1, studentsWithGrades.size());
 			printStudentSubjectGrades(studentsWithGrades.get(stuChoice - 1), instructor, chosenSubject);
@@ -575,7 +573,7 @@ public class Main {
 		Subject target = findSubject(subjectName, chosen);
 		if (target != null) {
 			System.out.println(chosen.name + " already teaches " + subjectName
-					+ ". Current blocks: " + (target.blocks.isEmpty() ? "(none)" : String.join(", ", target.blocks)));
+					+ ". Current blocks: " + target.formattedBlocks());
 		} else {
 			// reuse the entry if the subject has no instructor yet, otherwise add a new one
 			target = findSubject(subjectName, null);
@@ -623,8 +621,7 @@ public class Main {
 		ArrayList<String> blocks = new ArrayList<>();
 		for (User u : users) {
 			if (u instanceof Student) {
-				Student s = (Student) u;
-				String label = s.course + " " + s.Year + "-" + s.Block;
+				String label = ((Student) u).getBlockLabel();
 				if (!blocks.contains(label)) blocks.add(label);
 			}
 		}
@@ -708,7 +705,7 @@ public class Main {
 	static void viewAndTakeQuiz(Student student) {
 		System.out.println("\n--- VIEW QUIZZES ---");
 
-		String blockLabel = student.course + " " + student.Year + "-" + student.Block;
+		String blockLabel = student.getBlockLabel();
 		ArrayList<String> enrolledSubjects = new ArrayList<>();
 		for (Subject sub : subjects) {
 			if (sub.instructor != null && sub.blocks.contains(blockLabel)) {
@@ -740,13 +737,7 @@ public class Main {
 				} else {
 					state = "Not taken";
 				}
-				System.out.println(q.subject + " - " + q.name
-						+ " | Type: " + q.type
-						+ " | Instructor: " + q.instructor.name
-						+ " | Items: " + q.questions.size()
-						+ " | Time: " + q.timeLimit + " min"
-						+ " | Deadline: " + q.formattedDeadline()
-						+ " | " + state);
+				q.quizInfo(" | " + state);
 			}
 		}
 
@@ -950,7 +941,7 @@ public class Main {
 					System.out.println("Block must be a single letter.");
 				}
 
-				users.add(new Student(name, newId, password, role, "BSIT", year, block));
+				users.add(new Student(name, newId, password, "BSIT", year, block));
 			} else {
 				users.add(new User(name, newId, password, role));
 			}
@@ -1033,7 +1024,7 @@ public class Main {
 					if (sub.instructor != u) continue;
 					any = true;
 					System.out.println("      Subject: " + sub.name
-							+ " | Blocks: " + (sub.blocks.isEmpty() ? "(none)" : String.join(", ", sub.blocks)));
+							+ " | Blocks: " + sub.formattedBlocks());
 				}
 				if (!any) System.out.println("      Subject: (none assigned)");
 			}
@@ -1124,8 +1115,7 @@ public class Main {
 	// A student only sees quizzes whose instructor teaches that subject to the student's block
 	static boolean quizReachesStudent(Quiz quiz, Student student) {
 		Subject sub = findSubject(quiz.subject, quiz.instructor);
-		String label = student.course + " " + student.Year + "-" + student.Block;
-		return sub != null && sub.blocks.contains(label);
+		return sub != null && sub.blocks.contains(student.getBlockLabel());
 	}
 
 	static Subject findSubject(String name) {

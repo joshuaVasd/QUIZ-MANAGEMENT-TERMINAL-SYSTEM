@@ -44,12 +44,16 @@ public class Quiz {
     }
 
     public void quizInfo() {
+        quizInfo((isPastDeadline() ? " (CLOSED)" : "") + " | Status: " + status);
+    }
+
+    public void quizInfo(String trailing) {
         System.out.println(subject + " - " + name
                 + " | Type: " + type
                 + " | Instructor: " + instructor.name
                 + " | Items: " + questions.size()
                 + " | Time: " + timeLimit + " min"
-                + " | Deadline: " + formattedDeadline() + (isPastDeadline() ? " (CLOSED)" : "")
-                + " | Status: " + status);
+                + " | Deadline: " + formattedDeadline()
+                + trailing);
     }
 }
