@@ -16,6 +16,7 @@ public class Main {
 			"[A-Za-z][A-Za-z'-]*( [A-Za-z][A-Za-z'-]*)*, ?[A-Za-z][A-Za-z'-]*( [A-Za-z][A-Za-z'-]*)* [A-Za-z]\\.?";
 
 	// ---------- Start ----------
+	// Seeds sample accounts and launches the main menu
 	public static void main(String[] args) {
 		//sample accounts
 		users.add(new User("Monera, Joshua M.", "3088", "admin123", "ADMIN"));
@@ -26,6 +27,7 @@ public class Main {
 	}
 
 	// ---------- Main Menu  ----------
+	// Displays the top-level menu for login, password reset, and exiting
 	static void mainMenu() {
 		while (true) {
 			System.out.println("\n==============================");
@@ -56,6 +58,7 @@ public class Main {
 
 
 	// ---------- Login ----------
+	// Prompts for credentials (up to 3 attempts) and opens the user's dashboard
 	static void login() {
 		int attempts = 0;
 
@@ -86,7 +89,7 @@ public class Main {
 	}
 
 
-	// checks if user is real/registered
+	// Verifies user ID and password and returns the matching User, or null if invalid
 	static User authenticate(String id, String password) {
 		User u = findUserById(id);
 		return (u != null && u.password.equals(password)) ? u : null;
@@ -95,6 +98,7 @@ public class Main {
 
 
 	// ---------- Change password ----------
+	// Prompts for a user ID and updates that account's password
 	static void changePassword() {
 		while (true) {
 			System.out.print("\nEnter account user ID: ");
@@ -124,6 +128,7 @@ public class Main {
 
 
 	// ---------- Dashboards ----------
+	// Routes the logged-in user to the dashboard for their role
 	static void openDashboard(User user) {
 		switch (user.role) {
 		case "ADMIN":
@@ -141,6 +146,7 @@ public class Main {
 
 
 	// ---------- Admin ----------
+	// Displays the admin menu for managing users, subjects, and quiz approvals
 	static void adminDashboard(User currentAdmin) {
 		while (true) {
 			System.out.println("\n===== ADMIN DASHBOARD =====");
@@ -191,6 +197,7 @@ public class Main {
 	}
 
 	// ---------- instructor ----------
+	// Displays the instructor menu for creating quizzes and viewing student grades/quiz statuses
 	static void instructorDashboard(User instructor) {
 		while (true) {
 			System.out.println("\n===== INSTRUCTOR DASHBOARD =====");
@@ -214,6 +221,7 @@ public class Main {
 
 
 	// ---------- Student ----------
+	// Displays the student menu for viewing instructors, taking quizzes, and viewing grades
 	static void studentDashboard(Student student) {
 		while (true) {
 			System.out.println("\n===== STUDENT DASHBOARD =====");
@@ -271,8 +279,6 @@ public class Main {
 		int timeLimit = readInt("Time limit in minutes (1-180): ", 1, 180);
 		LocalDateTime deadline = readDeadline();
 
-
-		//vince
 		System.out.println("\nSelect quiz type:");
 		System.out.println("1. Multiple Choice");
 		System.out.println("2. True or False");
@@ -365,6 +371,7 @@ public class Main {
 		}
 	}
 
+	// Prints a student's info and all grades earned on this instructor's quizzes for the given subject
 	static void printStudentSubjectGrades(Student student, User instructor, String subject) {
 		System.out.println();
 		student.userInfo();
@@ -647,6 +654,7 @@ public class Main {
 		return (idx == -1) ? null : blocks.get(idx);
 	}
 
+	// Returns a list of all registered users with the INSTRUCTOR role
 	static ArrayList<User> getInstructors() {
 		ArrayList<User> instructors = new ArrayList<>();
 		for (User u : users) {
@@ -685,6 +693,7 @@ public class Main {
 	//                  STUDENT FEATURES
 	// =====================================================
 
+	// Displays all registered instructors
 	static void viewInstructorList() {
 		System.out.println("\n--- INSTRUCTORS ---");
 
@@ -765,6 +774,7 @@ public class Main {
 		takeQuiz(student, target);
 	}
 
+	// Runs a timed quiz session for the student, records the grade, and prints the answer key
 	static void takeQuiz(Student student, Quiz quiz) {
 		System.out.println("\n===== " + quiz.subject + " - " + quiz.name + " (" + quiz.type + ") =====");
 		System.out.println("Time limit: " + quiz.timeLimit + " minute(s) | Deadline: " + quiz.formattedDeadline());
@@ -826,11 +836,13 @@ public class Main {
 		System.out.println("\nQuiz finished! Your total score: " + score + "/" + total);
 	}
 
+	// Formats a duration in milliseconds as MM:SS
 	static String formatTime(long millis) {
 		long totalSeconds = millis / 1000;
 		return String.format("%02d:%02d", totalSeconds / 60, totalSeconds % 60);
 	}
 
+	// Displays the student's quiz grades filtered by a chosen subject
 	static void viewMyGrades(Student student) {
 		System.out.println("\n--- MY GRADES ---");
 		if (student.grades.isEmpty()) {
@@ -1005,6 +1017,7 @@ public class Main {
 		}
 	}
 
+	// Lists all registered users, including assigned subjects and blocks for instructors
 	static void viewUsers() {
 		System.out.println("\n--- USERS ---");
 		if (users.isEmpty()) {
@@ -1090,10 +1103,12 @@ public class Main {
 		return items.get(choice - 1);
 	}
 
+	// Finds a quiz by name (case-insensitive) across all quizzes, or returns null
 	static Quiz findQuiz(String name) {
 		return findQuiz(quizzes, name);
 	}
 
+	// Finds a quiz by name (case-insensitive) in the given list, or returns null
 	static Quiz findQuiz(List<Quiz> list, String name) {
 		for (Quiz q : list) {
 			if (q.name.equalsIgnoreCase(name)) return q;
@@ -1115,6 +1130,7 @@ public class Main {
 		return sub != null && sub.blocks.contains(student.getBlockLabel());
 	}
 
+	// Finds the first subject matching the given name (case-insensitive), or returns null
 	static Subject findSubject(String name) {
 		for (Subject sub : subjects) {
 			if (sub.name.equalsIgnoreCase(name)) return sub;
