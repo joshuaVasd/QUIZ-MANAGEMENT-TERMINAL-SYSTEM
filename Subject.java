@@ -9,10 +9,4 @@ public class Subject {
         this.name = name;
         this.instructor = instructor;
     }
-
-    public void subjectInfo() {
-        System.out.println(name
-                + " | Instructor: " + (instructor == null ? "(none)" : instructor.name)
-                + " | Blocks: " + (blocks.isEmpty() ? "(none)" : String.join(", ", blocks)));
-    }
 }

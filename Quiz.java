@@ -32,11 +32,11 @@ public class Quiz {
     }
 
     public boolean isPastDeadline() {
-        return deadline != null && LocalDateTime.now().isAfter(deadline);
+        return LocalDateTime.now().isAfter(deadline);
     }
 
     public String formattedDeadline() {
-        return (deadline == null) ? "None" : deadline.format(DEADLINE_FORMAT);
+        return deadline.format(DEADLINE_FORMAT);
     }
 
     public void addQuestion(Question q) {

@@ -17,12 +17,6 @@ public class Student extends User {
 			System.out.println("ID: " + id + " | Name: " + name + " | Role: " + role + " | " + course + " " + Year + "-" + Block);
 		}
 
-		public void grades(){
-			for(QuizGrade q : grades){
-                q.viewQuizGrade();
-            }
-		}
-
         public void addQuizGrade(QuizGrade grade){
             grades.add(grade);
         }
