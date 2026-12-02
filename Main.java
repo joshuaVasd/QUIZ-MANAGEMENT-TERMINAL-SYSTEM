@@ -356,15 +356,7 @@ public class Main {
 
 		if (viewChoice == 1) {
 			for (Student s : studentsWithGrades) {
-				System.out.println();
-				s.userInfo();
-				for (QuizGrade g : s.grades) {
-					Quiz q = findQuiz(g.quizName);
-					if (q != null && q.instructor == instructor && g.quizSubject.equalsIgnoreCase(chosenSubject)) {
-						System.out.print("   ");
-						g.viewQuizGrade();
-					}
-				}
+				printStudentSubjectGrades(s, instructor, chosenSubject);
 			}
 		} else if (viewChoice == 2) {
 			System.out.println("\nStudents with grades in " + chosenSubject + ":");
@@ -373,16 +365,18 @@ public class Main {
 				System.out.println("   " + (i + 1) + ". " + s.name + " (" + s.id + ") | " + s.course + " " + s.Year + "-" + s.Block);
 			}
 			int stuChoice = readInt("Pick a student (1-" + studentsWithGrades.size() + "): ", 1, studentsWithGrades.size());
-			Student chosenStudent = studentsWithGrades.get(stuChoice - 1);
+			printStudentSubjectGrades(studentsWithGrades.get(stuChoice - 1), instructor, chosenSubject);
+		}
+	}
 
-			System.out.println();
-			chosenStudent.userInfo();
-			for (QuizGrade g : chosenStudent.grades) {
-				Quiz q = findQuiz(g.quizName);
-				if (q != null && q.instructor == instructor && g.quizSubject.equalsIgnoreCase(chosenSubject)) {
-					System.out.print("   ");
-					g.viewQuizGrade();
-				}
+	static void printStudentSubjectGrades(Student student, User instructor, String subject) {
+		System.out.println();
+		student.userInfo();
+		for (QuizGrade g : student.grades) {
+			Quiz q = findQuiz(g.quizName);
+			if (q != null && q.instructor == instructor && g.quizSubject.equalsIgnoreCase(subject)) {
+				System.out.print("   ");
+				g.viewQuizGrade();
 			}
 		}
 	}
