@@ -88,12 +88,8 @@ public class Main {
 
 	// checks if user is real/registered
 	static User authenticate(String id, String password) {
-		for (User u : users) {
-			if (u.id.equals(id) && u.password.equals(password)) {
-				return u;
-			}
-		}
-		return null;
+		User u = findUserById(id);
+		return (u != null && u.password.equals(password)) ? u : null;
 	}
 
 
@@ -104,13 +100,7 @@ public class Main {
 			System.out.print("\nEnter account user ID: ");
 			String id = sc.nextLine();
 
-			User found = null;
-			for (User u : users) {
-				if (u.id.equals(id)) {
-					found = u;
-					break;
-				}
-			}
+			User found = findUserById(id);
 
 			if (found == null) {
 				System.out.println("User not found");
@@ -971,7 +961,7 @@ public class Main {
 					System.out.println(idError);
 					continue;
 				}
-				if (idExists(newId)) {
+				if (findUserById(newId) != null) {
 					System.out.println("That ID is already taken.");
 					continue;
 				}
@@ -1016,13 +1006,7 @@ public class Main {
 				return;
 			}
 
-			User target = null;
-			for (User u : users) {
-				if (u.id.equals(id)) {
-					target = u;
-					break;
-				}
-			}
+			User target = findUserById(id);
 
 			if (target == null) {
 				System.out.println("User does not exist.");
@@ -1111,12 +1095,12 @@ public class Main {
 		return last + ", " + first + " " + initial + ".";
 	}
 
-	// true if a user already has this ID
-	static boolean idExists(String id) {
+	// Returns the user with this ID, or null if not found
+	static User findUserById(String id) {
 		for (User u : users) {
-			if (u.id.equals(id)) return true;
+			if (u.id.equals(id)) return u;
 		}
-		return false;
+		return null;
 	}
 
 
