@@ -18,9 +18,9 @@ public class Main {
 	// ---------- Start ----------
 	public static void main(String[] args) {
 		//sample accounts
-		users.add(new User("joshua", "3088", "admin123", "ADMIN"));
-		users.add(new User("kent", "3089", "instructor123", "INSTRUCTOR"));
-		users.add(new Student("racman", "25-3098", "student123", "STUDENT", "BSIT", 2, 'D'));
+		users.add(new User("Monera, Joshua M.", "3088", "admin123", "ADMIN"));
+		users.add(new User("Ricafrente, Kent Justine L.", "3089", "instructor123", "INSTRUCTOR"));
+		users.add(new Student("Manggis, Racman M.", "25-3098", "student123", "STUDENT", "BSIT", 2, 'D'));
 
 		mainMenu();
 	}
