@@ -336,11 +336,7 @@ public class Main {
 			for (QuizGrade g : s.grades) {
 				Quiz q = findQuiz(g.quizName);
 				if (q != null && q.instructor == instructor) {
-					boolean listed = false;
-					for (String subName : subjectsWithGrades) {
-						if (subName.equalsIgnoreCase(g.quizSubject)) listed = true;
-					}
-					if (!listed) subjectsWithGrades.add(g.quizSubject);
+					addUniqueIgnoreCase(subjectsWithGrades, g.quizSubject);
 				}
 			}
 		}
@@ -421,11 +417,7 @@ public class Main {
 		ArrayList<String> subjectsWithQuizzes = new ArrayList<>();
 		for (Quiz q : quizzes) {
 			if (q.instructor == instructor) {
-				boolean listed = false;
-				for (String subName : subjectsWithQuizzes) {
-					if (subName.equalsIgnoreCase(q.subject)) listed = true;
-				}
-				if (!listed) subjectsWithQuizzes.add(q.subject);
+				addUniqueIgnoreCase(subjectsWithQuizzes, q.subject);
 			}
 		}
 
@@ -469,18 +461,10 @@ public class Main {
 			// list all unique subjects
 			ArrayList<String> subjectNames = new ArrayList<>();
 			for (Subject sub : subjects) {
-				boolean listed = false;
-				for (String n : subjectNames) {
-					if (n.equalsIgnoreCase(sub.name)) listed = true;
-				}
-				if (!listed) subjectNames.add(sub.name);
+				addUniqueIgnoreCase(subjectNames, sub.name);
 			}
 			for (Quiz q : quizzes) {
-				boolean listed = false;
-				for (String n : subjectNames) {
-					if (n.equalsIgnoreCase(q.subject)) listed = true;
-				}
-				if (!listed) subjectNames.add(q.subject);
+				addUniqueIgnoreCase(subjectNames, q.subject);
 			}
 
 			if (subjectNames.isEmpty()) {
@@ -647,11 +631,7 @@ public class Main {
 		// list each subject name once
 		ArrayList<String> names = new ArrayList<>();
 		for (Subject sub : subjects) {
-			boolean listed = false;
-			for (String n : names) {
-				if (n.equalsIgnoreCase(sub.name)) listed = true;
-			}
-			if (!listed) names.add(sub.name);
+			addUniqueIgnoreCase(names, sub.name);
 		}
 		for (int i = 0; i < names.size(); i++) {
 			System.out.println((i + 1) + ". " + names.get(i));
@@ -815,11 +795,7 @@ public class Main {
 		ArrayList<String> enrolledSubjects = new ArrayList<>();
 		for (Subject sub : subjects) {
 			if (sub.instructor != null && sub.blocks.contains(blockLabel)) {
-				boolean listed = false;
-				for (String n : enrolledSubjects) {
-					if (n.equalsIgnoreCase(sub.name)) listed = true;
-				}
-				if (!listed) enrolledSubjects.add(sub.name);
+				addUniqueIgnoreCase(enrolledSubjects, sub.name);
 			}
 		}
 
@@ -973,11 +949,7 @@ public class Main {
 
 		ArrayList<String> subjectsWithGrades = new ArrayList<>();
 		for (QuizGrade g : student.grades) {
-			boolean listed = false;
-			for (String subName : subjectsWithGrades) {
-				if (subName.equalsIgnoreCase(g.quizSubject)) listed = true;
-			}
-			if (!listed) subjectsWithGrades.add(g.quizSubject);
+			addUniqueIgnoreCase(subjectsWithGrades, g.quizSubject);
 		}
 
 		System.out.println("Subjects with grades:");
@@ -1234,6 +1206,14 @@ public class Main {
 	// =====================================================
 	//                       HELPERS
 	// =====================================================
+
+	// Adds value to list only if no case-insensitive match is already present
+	static void addUniqueIgnoreCase(List<String> list, String value) {
+		for (String existing : list) {
+			if (existing.equalsIgnoreCase(value)) return;
+		}
+		list.add(value);
+	}
 
 	static Quiz findQuiz(String name) {
 		for (Quiz q : quizzes) {
