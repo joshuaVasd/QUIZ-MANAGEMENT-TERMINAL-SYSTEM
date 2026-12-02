@@ -258,9 +258,9 @@ public class Main {
 		System.out.println("\n--- CREATE QUIZ ---");
 
 		// show only the subjects assigned to this instructor
-		ArrayList<Subject> mine = new ArrayList<>();
+		ArrayList<String> mine = new ArrayList<>();
 		for (Subject sub : subjects) {
-			if (sub.instructor == instructor) mine.add(sub);
+			if (sub.instructor == instructor) mine.add(sub.name);
 		}
 
 		if (mine.isEmpty()) {
@@ -268,12 +268,7 @@ public class Main {
 			return;
 		}
 
-		System.out.println("Your assigned subjects:");
-		for (int i = 0; i < mine.size(); i++) {
-			System.out.println("   " + (i + 1) + ". " + mine.get(i).name);
-		}
-		int pick = readInt("Pick a subject (1-" + mine.size() + "): ", 1, mine.size());
-		String subject = mine.get(pick - 1).name;
+		String subject = pickFromList("Your assigned subjects:", "Pick a subject", mine, false);
 		System.out.println("Subject: " + subject);
 
 		// quiz names must be unique because they are used to identify quizzes
@@ -346,16 +341,8 @@ public class Main {
 			return;
 		}
 
-		System.out.println("Subjects with grades:");
-		for (int i = 0; i < subjectsWithGrades.size(); i++) {
-			System.out.println("   " + (i + 1) + ". " + subjectsWithGrades.get(i));
-		}
-		int backOption = subjectsWithGrades.size() + 1;
-		System.out.println("   " + backOption + ". Back");
-		int subChoice = readInt("Pick a subject (1-" + backOption + "): ", 1, backOption);
-		if (subChoice == backOption) return;
-
-		String chosenSubject = subjectsWithGrades.get(subChoice - 1);
+		String chosenSubject = pickFromList("Subjects with grades:", "Pick a subject", subjectsWithGrades, true);
+		if (chosenSubject == null) return;
 
 		// collect students who have grades in the chosen subject for this instructor
 		ArrayList<Student> studentsWithGrades = new ArrayList<>();
@@ -426,16 +413,8 @@ public class Main {
 			return;
 		}
 
-		System.out.println("Subjects with quizzes:");
-		for (int i = 0; i < subjectsWithQuizzes.size(); i++) {
-			System.out.println("   " + (i + 1) + ". " + subjectsWithQuizzes.get(i));
-		}
-		int backOption = subjectsWithQuizzes.size() + 1;
-		System.out.println("   " + backOption + ". Back");
-		int choice = readInt("Pick a subject (1-" + backOption + "): ", 1, backOption);
-		if (choice == backOption) return;
-
-		String chosenSubject = subjectsWithQuizzes.get(choice - 1);
+		String chosenSubject = pickFromList("Subjects with quizzes:", "Pick a subject", subjectsWithQuizzes, true);
+		if (chosenSubject == null) return;
 		System.out.println("\n--- " + chosenSubject + " QUIZZES ---");
 		for (Quiz q : quizzes) {
 			if (q.instructor == instructor && q.subject.equalsIgnoreCase(chosenSubject)) {
@@ -472,16 +451,8 @@ public class Main {
 				return;
 			}
 
-			System.out.println("Subjects:");
-			for (int i = 0; i < subjectNames.size(); i++) {
-				System.out.println("   " + (i + 1) + ". " + subjectNames.get(i));
-			}
-			int backOption = subjectNames.size() + 1;
-			System.out.println("   " + backOption + ". Back");
-			int subChoice = readInt("Pick a subject (1-" + backOption + "): ", 1, backOption);
-			if (subChoice == backOption) return;
-
-			String chosenSubject = subjectNames.get(subChoice - 1);
+			String chosenSubject = pickFromList("Subjects:", "Pick a subject", subjectNames, true);
+			if (chosenSubject == null) return;
 
 			ArrayList<Quiz> pending = new ArrayList<>();
 			for (Quiz q : quizzes) {
@@ -633,10 +604,7 @@ public class Main {
 		for (Subject sub : subjects) {
 			addUniqueIgnoreCase(names, sub.name);
 		}
-		for (int i = 0; i < names.size(); i++) {
-			System.out.println((i + 1) + ". " + names.get(i));
-		}
-		String subjectName = names.get(readInt("Pick a subject (1-" + names.size() + "): ", 1, names.size()) - 1);
+		String subjectName = pickFromList(null, "Pick a subject", names, false);
 
 		User chosen = pickInstructor();
 		if (chosen == null) {
@@ -804,16 +772,8 @@ public class Main {
 			return;
 		}
 
-		System.out.println("Enrolled subjects:");
-		for (int i = 0; i < enrolledSubjects.size(); i++) {
-			System.out.println("   " + (i + 1) + ". " + enrolledSubjects.get(i));
-		}
-		int backOption = enrolledSubjects.size() + 1;
-		System.out.println("   " + backOption + ". Back");
-		int subChoice = readInt("Pick a subject (1-" + backOption + "): ", 1, backOption);
-		if (subChoice == backOption) return;
-
-		String chosenSubject = enrolledSubjects.get(subChoice - 1);
+		String chosenSubject = pickFromList("Enrolled subjects:", "Pick a subject", enrolledSubjects, true);
+		if (chosenSubject == null) return;
 
 		System.out.println("\n--- AVAILABLE QUIZZES (" + chosenSubject + ") ---");
 		ArrayList<Quiz> available = new ArrayList<>();
@@ -952,16 +912,8 @@ public class Main {
 			addUniqueIgnoreCase(subjectsWithGrades, g.quizSubject);
 		}
 
-		System.out.println("Subjects with grades:");
-		for (int i = 0; i < subjectsWithGrades.size(); i++) {
-			System.out.println("   " + (i + 1) + ". " + subjectsWithGrades.get(i));
-		}
-		int backOption = subjectsWithGrades.size() + 1;
-		System.out.println("   " + backOption + ". Back");
-		int choice = readInt("Pick a subject (1-" + backOption + "): ", 1, backOption);
-		if (choice == backOption) return;
-
-		String chosenSubject = subjectsWithGrades.get(choice - 1);
+		String chosenSubject = pickFromList("Subjects with grades:", "Pick a subject", subjectsWithGrades, true);
+		if (chosenSubject == null) return;
 		System.out.println("\n--- " + chosenSubject + " GRADES ---");
 		for (QuizGrade g : student.grades) {
 			if (g.quizSubject.equalsIgnoreCase(chosenSubject)) {
@@ -1213,6 +1165,23 @@ public class Main {
 			if (existing.equalsIgnoreCase(value)) return;
 		}
 		list.add(value);
+	}
+
+	// Prints a numbered list of items and returns the chosen item, or null if Back is selected
+	static String pickFromList(String heading, String promptLabel, List<String> items, boolean allowBack) {
+		if (heading != null) {
+			System.out.println(heading);
+		}
+		for (int i = 0; i < items.size(); i++) {
+			System.out.println("   " + (i + 1) + ". " + items.get(i));
+		}
+		int max = allowBack ? items.size() + 1 : items.size();
+		if (allowBack) {
+			System.out.println("   " + max + ". Back");
+		}
+		int choice = readInt(promptLabel + " (1-" + max + "): ", 1, max);
+		if (allowBack && choice == max) return null;
+		return items.get(choice - 1);
 	}
 
 	static Quiz findQuiz(String name) {
