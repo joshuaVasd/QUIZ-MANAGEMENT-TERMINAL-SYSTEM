@@ -511,16 +511,7 @@ public class Main {
 				}
 			}
 
-			while (true) {
-				System.out.print("\nPick another quiz? (y/n): ");
-				String again = sc.nextLine().trim().toLowerCase();
-				if (again.equals("y") || again.equals("yes")) {
-					break;
-				} else if (again.equals("n") || again.equals("no")) {
-					return;
-				}
-				System.out.println("Please enter y or n.");
-			}
+			if (!confirm("\nPick another quiz? (y/n): ")) return;
 		}
 	}
 
@@ -553,19 +544,13 @@ public class Main {
 				ArrayList<String> blocks = getAvailableBlocks();
 				if (blocks.isEmpty()) {
 					System.out.println("\nNo blocks available yet.");
-					while (true) {
-						System.out.print("Do you want to continue creating the subject without assigning it to a block? (y/n): ");
-						String ans = sc.nextLine().trim().toLowerCase();
-						if (ans.equals("y") || ans.equals("yes")) {
-							subjects.add(subject);
-							System.out.println("Subject \"" + subject.name + "\" (" + chosen.name + ") created without a block assigned.");
-							return;
-						} else if (ans.equals("n") || ans.equals("no")) {
-							System.out.println("Cancelled. Returning to Admin Dashboard.");
-							return;
-						}
-						System.out.println("Please enter y or n.");
+					if (confirm("Do you want to continue creating the subject without assigning it to a block? (y/n): ")) {
+						subjects.add(subject);
+						System.out.println("Subject \"" + subject.name + "\" (" + chosen.name + ") created without a block assigned.");
+					} else {
+						System.out.println("Cancelled. Returning to Admin Dashboard.");
 					}
+					return;
 				} else {
 					System.out.println("\nAvailable blocks to assign " + subject.name + " (" + chosen.name + "):");
 					for (int i = 0; i < blocks.size(); i++) {
@@ -1014,16 +999,7 @@ public class Main {
 
 			System.out.println("User added! ID: " + newId);
 
-			while (true) {
-				System.out.print("\nCreate another user? (y/n): ");
-				String again = sc.nextLine().trim().toLowerCase();
-				if (again.equals("y") || again.equals("yes")) {
-					break;
-				} else if (again.equals("n") || again.equals("no")) {
-					return;
-				}
-				System.out.println("Please enter y or n.");
-			}
+			if (!confirm("\nCreate another user? (y/n): ")) return;
 		}
 	}
 
@@ -1057,8 +1033,7 @@ public class Main {
 				continue;
 			}
 
-			System.out.print("Confirm removal of " + target.name + " (" + target.role + ")? (y/n): ");
-			if (sc.nextLine().trim().equalsIgnoreCase("y")) {
+			if (confirm("Confirm removal of " + target.name + " (" + target.role + ")? (y/n): ")) {
 				users.remove(target);
 				// an instructor's quizzes go away with them
 				final User removed = target;
@@ -1082,17 +1057,8 @@ public class Main {
 				}
 				System.out.println("User has successfully been removed.");
 
-				while (true) {
-					System.out.print("\nRemove another user? (y/n): ");
-					String again = sc.nextLine().trim().toLowerCase();
-					if (again.equals("y") || again.equals("yes")) {
-						viewUsers();
-						break;
-					} else if (again.equals("n") || again.equals("no")) {
-						return;
-					}
-					System.out.println("Please enter y or n.");
-				}
+				if (!confirm("\nRemove another user? (y/n): ")) return;
+				viewUsers();
 			} else {
 				System.out.println("Cancelled.");
 			}
@@ -1225,6 +1191,17 @@ public class Main {
 			if (g.quizName.equalsIgnoreCase(quizName)) return g;
 		}
 		return null;
+	}
+
+	// Asks a yes/no question and returns true for y/yes, false for n/no
+	static boolean confirm(String prompt) {
+		while (true) {
+			System.out.print(prompt);
+			String ans = sc.nextLine().trim().toLowerCase();
+			if (ans.equals("y") || ans.equals("yes")) return true;
+			if (ans.equals("n") || ans.equals("no")) return false;
+			System.out.println("Please enter y or n.");
+		}
 	}
 
 	// Re-asks until the input isn't blank
