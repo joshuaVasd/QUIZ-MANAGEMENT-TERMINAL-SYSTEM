@@ -516,8 +516,9 @@ public class Main {
 		Subject subject = new Subject(name, null);
 
 		// 2 & 3. Display list of instructors and enter instructor to assign subject to
-		if (hasInstructor()) {
-			User chosen = pickInstructor();
+		ArrayList<User> instructors = getInstructors();
+		if (!instructors.isEmpty()) {
+			User chosen = pickInstructor(instructors);
 			if (chosen == null) {
 				System.out.println("No instructor selected. Subject created without an instructor.");
 			} else {
@@ -536,12 +537,7 @@ public class Main {
 					}
 					return;
 				} else {
-					System.out.println("\nAvailable blocks to assign " + subject.name + " (" + chosen.name + "):");
-					for (int i = 0; i < blocks.size(); i++) {
-						System.out.println((i + 1) + ". " + blocks.get(i));
-					}
-					int pick = readInt("Pick a block (1-" + blocks.size() + "): ", 1, blocks.size());
-					String label = blocks.get(pick - 1);
+					String label = pickFromList("\nAvailable blocks to assign " + subject.name + " (" + chosen.name + "):", "Pick a block", blocks, false);
 					subject.blocks.add(label);
 					System.out.println(subject.name + " (" + chosen.name + ") assigned to block " + label + ".");
 				}
@@ -563,7 +559,8 @@ public class Main {
 			System.out.println("No subjects yet. Create one first.");
 			return;
 		}
-		if (!hasInstructor()) {
+		ArrayList<User> instructors = getInstructors();
+		if (instructors.isEmpty()) {
 			System.out.println("No instructors registered.");
 			return;
 		}
@@ -575,7 +572,7 @@ public class Main {
 		}
 		String subjectName = pickFromList(null, "Pick a subject", names, false);
 
-		User chosen = pickInstructor();
+		User chosen = pickInstructor(instructors);
 		if (chosen == null) {
 			System.out.println("Cancelled.");
 			return;
@@ -658,49 +655,40 @@ public class Main {
 			System.out.println((i + 1) + ". " + blocks.get(i));
 		}
 
-		System.out.print("Pick a block (1-" + blocks.size() + ", blank to cancel): ");
-		String input = sc.nextLine().trim();
-		if (input.isEmpty()) return null;
-
-		try {
-			int n = Integer.parseInt(input);
-			if (n >= 1 && n <= blocks.size()) {
-				return blocks.get(n - 1);
-			}
-		} catch (NumberFormatException e) {
-			// fall through
-		}
-		System.out.println("Invalid selection.");
-		return null;
+		int idx = readOptionalIndex("Pick a block (1-" + blocks.size() + ", blank to cancel): ", blocks.size());
+		return (idx == -1) ? null : blocks.get(idx);
 	}
 
-	static boolean hasInstructor() {
-		for (User u : users) {
-			if (u.role.equals("INSTRUCTOR")) return true;
-		}
-		return false;
-	}
-
-	// Lists instructors and returns the chosen one (null if cancelled/invalid)
-	static User pickInstructor() {
+	static ArrayList<User> getInstructors() {
 		ArrayList<User> instructors = new ArrayList<>();
 		for (User u : users) {
 			if (u.role.equals("INSTRUCTOR")) instructors.add(u);
 		}
+		return instructors;
+	}
+
+	// Lists instructors and returns the chosen one (null if cancelled/invalid)
+	static User pickInstructor(List<User> instructors) {
 		for (int i = 0; i < instructors.size(); i++) {
 			System.out.println((i + 1) + ". " + instructors.get(i).name + " (" + instructors.get(i).id + ")");
 		}
-		System.out.print("Pick an instructor (blank to cancel): ");
+		int idx = readOptionalIndex("Pick an instructor (blank to cancel): ", instructors.size());
+		return (idx == -1) ? null : instructors.get(idx);
+	}
+
+	// Reads a 1..size selection and returns its 0-based index, or -1 if blank/invalid
+	static int readOptionalIndex(String prompt, int size) {
+		System.out.print(prompt);
 		String input = sc.nextLine().trim();
-		if (input.isEmpty()) return null;
+		if (input.isEmpty()) return -1;
 		try {
 			int n = Integer.parseInt(input);
-			if (n >= 1 && n <= instructors.size()) return instructors.get(n - 1);
+			if (n >= 1 && n <= size) return n - 1;
 		} catch (NumberFormatException e) {
 			// fall through
 		}
 		System.out.println("Invalid selection.");
-		return null;
+		return -1;
 	}
 
 
@@ -712,15 +700,13 @@ public class Main {
 	static void viewInstructorList() {
 		System.out.println("\n--- INSTRUCTORS ---");
 
-		boolean any = false;
-		for (User u : users) {
-			if (!u.role.equals("INSTRUCTOR")) continue;
-			any = true;
-			u.userInfo();
-		}
-
-		if (!any) {
+		ArrayList<User> instructors = getInstructors();
+		if (instructors.isEmpty()) {
 			System.out.println("No instructors available.");
+			return;
+		}
+		for (User u : instructors) {
+			u.userInfo();
 		}
 	}
 
