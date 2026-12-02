@@ -479,13 +479,6 @@ public class Main {
 				}
 				if (!listed) subjectNames.add(sub.name);
 			}
-			for (Quiz q : quizzes) {
-				boolean listed = false;
-				for (String n : subjectNames) {
-					if (n.equalsIgnoreCase(q.subject)) listed = true;
-				}
-				if (!listed) subjectNames.add(q.subject);
-			}
 
 			if (subjectNames.isEmpty()) {
 				System.out.println("No subjects available yet.");
