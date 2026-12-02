@@ -456,13 +456,7 @@ public class Main {
 				System.out.print("Enter quiz name to review (blank to cancel): ");
 				String input = sc.nextLine().trim();
 				if (!input.isEmpty()) {
-					Quiz target = null;
-					for (Quiz q : pending) {
-						if (q.name.equalsIgnoreCase(input)) {
-							target = q;
-							break;
-						}
-					}
+					Quiz target = findQuiz(pending, input);
 
 					if (target == null) {
 						System.out.println("Quiz not found in the pending list.");
@@ -765,13 +759,7 @@ public class Main {
 		String input = sc.nextLine().trim();
 		if (input.isEmpty()) return;
 
-		Quiz target = null;
-		for (Quiz q : available) {
-			if (q.name.equalsIgnoreCase(input)) {
-				target = q;
-				break;
-			}
-		}
+		Quiz target = findQuiz(available, input);
 
 		if (target == null) {
 			System.out.println("Quiz not found.");
@@ -1115,7 +1103,11 @@ public class Main {
 	}
 
 	static Quiz findQuiz(String name) {
-		for (Quiz q : quizzes) {
+		return findQuiz(quizzes, name);
+	}
+
+	static Quiz findQuiz(List<Quiz> list, String name) {
+		for (Quiz q : list) {
 			if (q.name.equalsIgnoreCase(name)) return q;
 		}
 		return null;
@@ -1131,15 +1123,9 @@ public class Main {
 
 	// A student only sees quizzes whose instructor teaches that subject to the student's block
 	static boolean quizReachesStudent(Quiz quiz, Student student) {
+		Subject sub = findSubject(quiz.subject, quiz.instructor);
 		String label = student.course + " " + student.Year + "-" + student.Block;
-		for (Subject sub : subjects) {
-			if (sub.instructor == quiz.instructor
-					&& sub.name.equalsIgnoreCase(quiz.subject)
-					&& sub.blocks.contains(label)) {
-				return true;
-			}
-		}
-		return false;
+		return sub != null && sub.blocks.contains(label);
 	}
 
 	static Subject findSubject(String name) {
