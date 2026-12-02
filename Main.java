@@ -16,18 +16,16 @@ public class Main {
 			"[A-Za-z][A-Za-z'-]*( [A-Za-z][A-Za-z'-]*)*, ?[A-Za-z][A-Za-z'-]*( [A-Za-z][A-Za-z'-]*)* [A-Za-z]\\.?";
 
 	// ---------- Start ----------
-	// Seeds sample accounts and launches the main menu
 	public static void main(String[] args) {
 		//sample accounts
 		users.add(new User("Monera, Joshua M.", "3088", "admin123", "ADMIN"));
 		users.add(new User("Ricafrente, Kent Justine L.", "3089", "instructor123", "INSTRUCTOR"));
-		users.add(new Student("Manggis, Racman M.", "25-3098", "student123", "BSIT", 2, 'D'));
+		users.add(new Student("Manggis, Racman M.", "25-3098", "student123", "STUDENT", "BSIT", 2, 'D'));
 
 		mainMenu();
 	}
 
 	// ---------- Main Menu  ----------
-	// Displays the top-level menu for login, password reset, and exiting
 	static void mainMenu() {
 		while (true) {
 			System.out.println("\n==============================");
@@ -58,7 +56,6 @@ public class Main {
 
 
 	// ---------- Login ----------
-	// Prompts for credentials (up to 3 attempts) and opens the user's dashboard
 	static void login() {
 		int attempts = 0;
 
@@ -89,22 +86,31 @@ public class Main {
 	}
 
 
-	// Verifies user ID and password and returns the matching User, or null if invalid
+	// checks if user is real/registered
 	static User authenticate(String id, String password) {
-		User u = findUserById(id);
-		return (u != null && u.password.equals(password)) ? u : null;
+		for (User u : users) {
+			if (u.id.equals(id) && u.password.equals(password)) {
+				return u;
+			}
+		}
+		return null;
 	}
 
 
 
 	// ---------- Change password ----------
-	// Prompts for a user ID and updates that account's password
 	static void changePassword() {
 		while (true) {
 			System.out.print("\nEnter account user ID: ");
 			String id = sc.nextLine();
 
-			User found = findUserById(id);
+			User found = null;
+			for (User u : users) {
+				if (u.id.equals(id)) {
+					found = u;
+					break;
+				}
+			}
 
 			if (found == null) {
 				System.out.println("User not found");
@@ -114,8 +120,12 @@ public class Main {
 			System.out.print("Enter new password: ");
 			String newPassword = sc.nextLine().trim();
 
-			if (newPassword.length() < 6) {
+			if(newPassword.length() < 6){
 				System.out.println("Password cannot be less than 6 characters");
+				continue;
+			}
+			if (newPassword.isEmpty()) {
+				System.out.println("Password cannot be empty.");
 				continue;
 			}
 
@@ -128,7 +138,6 @@ public class Main {
 
 
 	// ---------- Dashboards ----------
-	// Routes the logged-in user to the dashboard for their role
 	static void openDashboard(User user) {
 		switch (user.role) {
 		case "ADMIN":
@@ -138,7 +147,9 @@ public class Main {
 			instructorDashboard(user);
 			break;
 		case "STUDENT":
-			studentDashboard((Student) user);
+			if (user instanceof Student) {
+				studentDashboard((Student) user);
+			}
 			break;
 		}
 	}
@@ -146,7 +157,6 @@ public class Main {
 
 
 	// ---------- Admin ----------
-	// Displays the admin menu for managing users, subjects, and quiz approvals
 	static void adminDashboard(User currentAdmin) {
 		while (true) {
 			System.out.println("\n===== ADMIN DASHBOARD =====");
@@ -197,7 +207,6 @@ public class Main {
 	}
 
 	// ---------- instructor ----------
-	// Displays the instructor menu for creating quizzes and viewing student grades/quiz statuses
 	static void instructorDashboard(User instructor) {
 		while (true) {
 			System.out.println("\n===== INSTRUCTOR DASHBOARD =====");
@@ -221,7 +230,6 @@ public class Main {
 
 
 	// ---------- Student ----------
-	// Displays the student menu for viewing instructors, taking quizzes, and viewing grades
 	static void studentDashboard(Student student) {
 		while (true) {
 			System.out.println("\n===== STUDENT DASHBOARD =====");
@@ -254,9 +262,9 @@ public class Main {
 		System.out.println("\n--- CREATE QUIZ ---");
 
 		// show only the subjects assigned to this instructor
-		ArrayList<String> mine = new ArrayList<>();
+		ArrayList<Subject> mine = new ArrayList<>();
 		for (Subject sub : subjects) {
-			if (sub.instructor == instructor) mine.add(sub.name);
+			if (sub.instructor == instructor) mine.add(sub);
 		}
 
 		if (mine.isEmpty()) {
@@ -264,7 +272,12 @@ public class Main {
 			return;
 		}
 
-		String subject = pickFromList("Your assigned subjects:", "Pick a subject", mine, false);
+		System.out.println("Your assigned subjects:");
+		for (int i = 0; i < mine.size(); i++) {
+			System.out.println("   " + (i + 1) + ". " + mine.get(i).name);
+		}
+		int pick = readInt("Pick a subject (1-" + mine.size() + "): ", 1, mine.size());
+		String subject = mine.get(pick - 1).name;
 		System.out.println("Subject: " + subject);
 
 		// quiz names must be unique because they are used to identify quizzes
@@ -279,6 +292,8 @@ public class Main {
 		int timeLimit = readInt("Time limit in minutes (1-180): ", 1, 180);
 		LocalDateTime deadline = readDeadline();
 
+
+		//vince
 		System.out.println("\nSelect quiz type:");
 		System.out.println("1. Multiple Choice");
 		System.out.println("2. True or False");
@@ -323,8 +338,13 @@ public class Main {
 			if (!(u instanceof Student)) continue;
 			Student s = (Student) u;
 			for (QuizGrade g : s.grades) {
-				if (g.quiz.instructor == instructor) {
-					addUniqueIgnoreCase(subjectsWithGrades, g.quiz.subject);
+				Quiz q = findQuiz(g.quizName);
+				if (q != null && q.instructor == instructor) {
+					boolean listed = false;
+					for (String subName : subjectsWithGrades) {
+						if (subName.equalsIgnoreCase(g.quizSubject)) listed = true;
+					}
+					if (!listed) subjectsWithGrades.add(g.quizSubject);
 				}
 			}
 		}
@@ -334,8 +354,16 @@ public class Main {
 			return;
 		}
 
-		String chosenSubject = pickFromList("Subjects with grades:", "Pick a subject", subjectsWithGrades, true);
-		if (chosenSubject == null) return;
+		System.out.println("Subjects with grades:");
+		for (int i = 0; i < subjectsWithGrades.size(); i++) {
+			System.out.println("   " + (i + 1) + ". " + subjectsWithGrades.get(i));
+		}
+		int backOption = subjectsWithGrades.size() + 1;
+		System.out.println("   " + backOption + ". Back");
+		int subChoice = readInt("Pick a subject (1-" + backOption + "): ", 1, backOption);
+		if (subChoice == backOption) return;
+
+		String chosenSubject = subjectsWithGrades.get(subChoice - 1);
 
 		// collect students who have grades in the chosen subject for this instructor
 		ArrayList<Student> studentsWithGrades = new ArrayList<>();
@@ -343,7 +371,8 @@ public class Main {
 			if (!(u instanceof Student)) continue;
 			Student s = (Student) u;
 			for (QuizGrade g : s.grades) {
-				if (g.quiz.instructor == instructor && g.quiz.subject.equalsIgnoreCase(chosenSubject)) {
+				Quiz q = findQuiz(g.quizName);
+				if (q != null && q.instructor == instructor && g.quizSubject.equalsIgnoreCase(chosenSubject)) {
 					studentsWithGrades.add(s);
 					break;
 				}
@@ -358,27 +387,33 @@ public class Main {
 
 		if (viewChoice == 1) {
 			for (Student s : studentsWithGrades) {
-				printStudentSubjectGrades(s, instructor, chosenSubject);
+				System.out.println();
+				s.userInfo();
+				for (QuizGrade g : s.grades) {
+					Quiz q = findQuiz(g.quizName);
+					if (q != null && q.instructor == instructor && g.quizSubject.equalsIgnoreCase(chosenSubject)) {
+						System.out.print("   ");
+						g.viewQuizGrade();
+					}
+				}
 			}
 		} else if (viewChoice == 2) {
 			System.out.println("\nStudents with grades in " + chosenSubject + ":");
 			for (int i = 0; i < studentsWithGrades.size(); i++) {
 				Student s = studentsWithGrades.get(i);
-				System.out.println("   " + (i + 1) + ". " + s.name + " (" + s.id + ") | " + s.getBlockLabel());
+				System.out.println("   " + (i + 1) + ". " + s.name + " (" + s.id + ") | " + s.course + " " + s.Year + "-" + s.Block);
 			}
 			int stuChoice = readInt("Pick a student (1-" + studentsWithGrades.size() + "): ", 1, studentsWithGrades.size());
-			printStudentSubjectGrades(studentsWithGrades.get(stuChoice - 1), instructor, chosenSubject);
-		}
-	}
+			Student chosenStudent = studentsWithGrades.get(stuChoice - 1);
 
-	// Prints a student's info and all grades earned on this instructor's quizzes for the given subject
-	static void printStudentSubjectGrades(Student student, User instructor, String subject) {
-		System.out.println();
-		student.userInfo();
-		for (QuizGrade g : student.grades) {
-			if (g.quiz.instructor == instructor && g.quiz.subject.equalsIgnoreCase(subject)) {
-				System.out.print("   ");
-				g.viewQuizGrade();
+			System.out.println();
+			chosenStudent.userInfo();
+			for (QuizGrade g : chosenStudent.grades) {
+				Quiz q = findQuiz(g.quizName);
+				if (q != null && q.instructor == instructor && g.quizSubject.equalsIgnoreCase(chosenSubject)) {
+					System.out.print("   ");
+					g.viewQuizGrade();
+				}
 			}
 		}
 	}
@@ -390,7 +425,11 @@ public class Main {
 		ArrayList<String> subjectsWithQuizzes = new ArrayList<>();
 		for (Quiz q : quizzes) {
 			if (q.instructor == instructor) {
-				addUniqueIgnoreCase(subjectsWithQuizzes, q.subject);
+				boolean listed = false;
+				for (String subName : subjectsWithQuizzes) {
+					if (subName.equalsIgnoreCase(q.subject)) listed = true;
+				}
+				if (!listed) subjectsWithQuizzes.add(q.subject);
 			}
 		}
 
@@ -399,8 +438,16 @@ public class Main {
 			return;
 		}
 
-		String chosenSubject = pickFromList("Subjects with quizzes:", "Pick a subject", subjectsWithQuizzes, true);
-		if (chosenSubject == null) return;
+		System.out.println("Subjects with quizzes:");
+		for (int i = 0; i < subjectsWithQuizzes.size(); i++) {
+			System.out.println("   " + (i + 1) + ". " + subjectsWithQuizzes.get(i));
+		}
+		int backOption = subjectsWithQuizzes.size() + 1;
+		System.out.println("   " + backOption + ". Back");
+		int choice = readInt("Pick a subject (1-" + backOption + "): ", 1, backOption);
+		if (choice == backOption) return;
+
+		String chosenSubject = subjectsWithQuizzes.get(choice - 1);
 		System.out.println("\n--- " + chosenSubject + " QUIZZES ---");
 		for (Quiz q : quizzes) {
 			if (q.instructor == instructor && q.subject.equalsIgnoreCase(chosenSubject)) {
@@ -426,10 +473,18 @@ public class Main {
 			// list all unique subjects
 			ArrayList<String> subjectNames = new ArrayList<>();
 			for (Subject sub : subjects) {
-				addUniqueIgnoreCase(subjectNames, sub.name);
+				boolean listed = false;
+				for (String n : subjectNames) {
+					if (n.equalsIgnoreCase(sub.name)) listed = true;
+				}
+				if (!listed) subjectNames.add(sub.name);
 			}
 			for (Quiz q : quizzes) {
-				addUniqueIgnoreCase(subjectNames, q.subject);
+				boolean listed = false;
+				for (String n : subjectNames) {
+					if (n.equalsIgnoreCase(q.subject)) listed = true;
+				}
+				if (!listed) subjectNames.add(q.subject);
 			}
 
 			if (subjectNames.isEmpty()) {
@@ -437,8 +492,16 @@ public class Main {
 				return;
 			}
 
-			String chosenSubject = pickFromList("Subjects:", "Pick a subject", subjectNames, true);
-			if (chosenSubject == null) return;
+			System.out.println("Subjects:");
+			for (int i = 0; i < subjectNames.size(); i++) {
+				System.out.println("   " + (i + 1) + ". " + subjectNames.get(i));
+			}
+			int backOption = subjectNames.size() + 1;
+			System.out.println("   " + backOption + ". Back");
+			int subChoice = readInt("Pick a subject (1-" + backOption + "): ", 1, backOption);
+			if (subChoice == backOption) return;
+
+			String chosenSubject = subjectNames.get(subChoice - 1);
 
 			ArrayList<Quiz> pending = new ArrayList<>();
 			for (Quiz q : quizzes) {
@@ -458,7 +521,13 @@ public class Main {
 				System.out.print("Enter quiz name to review (blank to cancel): ");
 				String input = sc.nextLine().trim();
 				if (!input.isEmpty()) {
-					Quiz target = findQuiz(pending, input);
+					Quiz target = null;
+					for (Quiz q : pending) {
+						if (q.name.equalsIgnoreCase(input)) {
+							target = q;
+							break;
+						}
+					}
 
 					if (target == null) {
 						System.out.println("Quiz not found in the pending list.");
@@ -491,7 +560,16 @@ public class Main {
 				}
 			}
 
-			if (!confirm("\nPick another quiz? (y/n): ")) return;
+			while (true) {
+				System.out.print("\nPick another quiz? (y/n): ");
+				String again = sc.nextLine().trim().toLowerCase();
+				if (again.equals("y") || again.equals("yes")) {
+					break;
+				} else if (again.equals("n") || again.equals("no")) {
+					return;
+				}
+				System.out.println("Please enter y or n.");
+			}
 		}
 	}
 
@@ -512,9 +590,8 @@ public class Main {
 		Subject subject = new Subject(name, null);
 
 		// 2 & 3. Display list of instructors and enter instructor to assign subject to
-		ArrayList<User> instructors = getInstructors();
-		if (!instructors.isEmpty()) {
-			User chosen = pickInstructor(instructors);
+		if (hasInstructor()) {
+			User chosen = pickInstructor();
 			if (chosen == null) {
 				System.out.println("No instructor selected. Subject created without an instructor.");
 			} else {
@@ -525,15 +602,26 @@ public class Main {
 				ArrayList<String> blocks = getAvailableBlocks();
 				if (blocks.isEmpty()) {
 					System.out.println("\nNo blocks available yet.");
-					if (confirm("Do you want to continue creating the subject without assigning it to a block? (y/n): ")) {
-						subjects.add(subject);
-						System.out.println("Subject \"" + subject.name + "\" (" + chosen.name + ") created without a block assigned.");
-					} else {
-						System.out.println("Cancelled. Returning to Admin Dashboard.");
+					while (true) {
+						System.out.print("Do you want to continue creating the subject without assigning it to a block? (y/n): ");
+						String ans = sc.nextLine().trim().toLowerCase();
+						if (ans.equals("y") || ans.equals("yes")) {
+							subjects.add(subject);
+							System.out.println("Subject \"" + subject.name + "\" (" + chosen.name + ") created without a block assigned.");
+							return;
+						} else if (ans.equals("n") || ans.equals("no")) {
+							System.out.println("Cancelled. Returning to Admin Dashboard.");
+							return;
+						}
+						System.out.println("Please enter y or n.");
 					}
-					return;
 				} else {
-					String label = pickFromList("\nAvailable blocks to assign " + subject.name + " (" + chosen.name + "):", "Pick a block", blocks, false);
+					System.out.println("\nAvailable blocks to assign " + subject.name + " (" + chosen.name + "):");
+					for (int i = 0; i < blocks.size(); i++) {
+						System.out.println((i + 1) + ". " + blocks.get(i));
+					}
+					int pick = readInt("Pick a block (1-" + blocks.size() + "): ", 1, blocks.size());
+					String label = blocks.get(pick - 1);
 					subject.blocks.add(label);
 					System.out.println(subject.name + " (" + chosen.name + ") assigned to block " + label + ".");
 				}
@@ -555,8 +643,7 @@ public class Main {
 			System.out.println("No subjects yet. Create one first.");
 			return;
 		}
-		ArrayList<User> instructors = getInstructors();
-		if (instructors.isEmpty()) {
+		if (!hasInstructor()) {
 			System.out.println("No instructors registered.");
 			return;
 		}
@@ -564,11 +651,18 @@ public class Main {
 		// list each subject name once
 		ArrayList<String> names = new ArrayList<>();
 		for (Subject sub : subjects) {
-			addUniqueIgnoreCase(names, sub.name);
+			boolean listed = false;
+			for (String n : names) {
+				if (n.equalsIgnoreCase(sub.name)) listed = true;
+			}
+			if (!listed) names.add(sub.name);
 		}
-		String subjectName = pickFromList(null, "Pick a subject", names, false);
+		for (int i = 0; i < names.size(); i++) {
+			System.out.println((i + 1) + ". " + names.get(i));
+		}
+		String subjectName = names.get(readInt("Pick a subject (1-" + names.size() + "): ", 1, names.size()) - 1);
 
-		User chosen = pickInstructor(instructors);
+		User chosen = pickInstructor();
 		if (chosen == null) {
 			System.out.println("Cancelled.");
 			return;
@@ -577,7 +671,7 @@ public class Main {
 		Subject target = findSubject(subjectName, chosen);
 		if (target != null) {
 			System.out.println(chosen.name + " already teaches " + subjectName
-					+ ". Current blocks: " + target.formattedBlocks());
+					+ ". Current blocks: " + (target.blocks.isEmpty() ? "(none)" : String.join(", ", target.blocks)));
 		} else {
 			// reuse the entry if the subject has no instructor yet, otherwise add a new one
 			target = findSubject(subjectName, null);
@@ -625,7 +719,8 @@ public class Main {
 		ArrayList<String> blocks = new ArrayList<>();
 		for (User u : users) {
 			if (u instanceof Student) {
-				String label = ((Student) u).getBlockLabel();
+				Student s = (Student) u;
+				String label = s.course + " " + s.Year + "-" + s.Block;
 				if (!blocks.contains(label)) blocks.add(label);
 			}
 		}
@@ -650,41 +745,49 @@ public class Main {
 			System.out.println((i + 1) + ". " + blocks.get(i));
 		}
 
-		int idx = readOptionalIndex("Pick a block (1-" + blocks.size() + ", blank to cancel): ", blocks.size());
-		return (idx == -1) ? null : blocks.get(idx);
-	}
-
-	// Returns a list of all registered users with the INSTRUCTOR role
-	static ArrayList<User> getInstructors() {
-		ArrayList<User> instructors = new ArrayList<>();
-		for (User u : users) {
-			if (u.role.equals("INSTRUCTOR")) instructors.add(u);
-		}
-		return instructors;
-	}
-
-	// Lists instructors and returns the chosen one (null if cancelled/invalid)
-	static User pickInstructor(List<User> instructors) {
-		for (int i = 0; i < instructors.size(); i++) {
-			System.out.println((i + 1) + ". " + instructors.get(i).name + " (" + instructors.get(i).id + ")");
-		}
-		int idx = readOptionalIndex("Pick an instructor (blank to cancel): ", instructors.size());
-		return (idx == -1) ? null : instructors.get(idx);
-	}
-
-	// Reads a 1..size selection and returns its 0-based index, or -1 if blank/invalid
-	static int readOptionalIndex(String prompt, int size) {
-		System.out.print(prompt);
+		System.out.print("Pick a block (1-" + blocks.size() + ", blank to cancel): ");
 		String input = sc.nextLine().trim();
-		if (input.isEmpty()) return -1;
+		if (input.isEmpty()) return null;
+
 		try {
 			int n = Integer.parseInt(input);
-			if (n >= 1 && n <= size) return n - 1;
+			if (n >= 1 && n <= blocks.size()) {
+				return blocks.get(n - 1);
+			}
 		} catch (NumberFormatException e) {
 			// fall through
 		}
 		System.out.println("Invalid selection.");
-		return -1;
+		return null;
+	}
+
+	static boolean hasInstructor() {
+		for (User u : users) {
+			if (u.role.equals("INSTRUCTOR")) return true;
+		}
+		return false;
+	}
+
+	// Lists instructors and returns the chosen one (null if cancelled/invalid)
+	static User pickInstructor() {
+		ArrayList<User> instructors = new ArrayList<>();
+		for (User u : users) {
+			if (u.role.equals("INSTRUCTOR")) instructors.add(u);
+		}
+		for (int i = 0; i < instructors.size(); i++) {
+			System.out.println((i + 1) + ". " + instructors.get(i).name + " (" + instructors.get(i).id + ")");
+		}
+		System.out.print("Pick an instructor (blank to cancel): ");
+		String input = sc.nextLine().trim();
+		if (input.isEmpty()) return null;
+		try {
+			int n = Integer.parseInt(input);
+			if (n >= 1 && n <= instructors.size()) return instructors.get(n - 1);
+		} catch (NumberFormatException e) {
+			// fall through
+		}
+		System.out.println("Invalid selection.");
+		return null;
 	}
 
 
@@ -693,17 +796,18 @@ public class Main {
 	//                  STUDENT FEATURES
 	// =====================================================
 
-	// Displays all registered instructors
 	static void viewInstructorList() {
 		System.out.println("\n--- INSTRUCTORS ---");
 
-		ArrayList<User> instructors = getInstructors();
-		if (instructors.isEmpty()) {
-			System.out.println("No instructors available.");
-			return;
-		}
-		for (User u : instructors) {
+		boolean any = false;
+		for (User u : users) {
+			if (!u.role.equals("INSTRUCTOR")) continue;
+			any = true;
 			u.userInfo();
+		}
+
+		if (!any) {
+			System.out.println("No instructors available.");
 		}
 	}
 
@@ -711,11 +815,15 @@ public class Main {
 	static void viewAndTakeQuiz(Student student) {
 		System.out.println("\n--- VIEW QUIZZES ---");
 
-		String blockLabel = student.getBlockLabel();
+		String blockLabel = student.course + " " + student.Year + "-" + student.Block;
 		ArrayList<String> enrolledSubjects = new ArrayList<>();
 		for (Subject sub : subjects) {
 			if (sub.instructor != null && sub.blocks.contains(blockLabel)) {
-				addUniqueIgnoreCase(enrolledSubjects, sub.name);
+				boolean listed = false;
+				for (String n : enrolledSubjects) {
+					if (n.equalsIgnoreCase(sub.name)) listed = true;
+				}
+				if (!listed) enrolledSubjects.add(sub.name);
 			}
 		}
 
@@ -724,8 +832,16 @@ public class Main {
 			return;
 		}
 
-		String chosenSubject = pickFromList("Enrolled subjects:", "Pick a subject", enrolledSubjects, true);
-		if (chosenSubject == null) return;
+		System.out.println("Enrolled subjects:");
+		for (int i = 0; i < enrolledSubjects.size(); i++) {
+			System.out.println("   " + (i + 1) + ". " + enrolledSubjects.get(i));
+		}
+		int backOption = enrolledSubjects.size() + 1;
+		System.out.println("   " + backOption + ". Back");
+		int subChoice = readInt("Pick a subject (1-" + backOption + "): ", 1, backOption);
+		if (subChoice == backOption) return;
+
+		String chosenSubject = enrolledSubjects.get(subChoice - 1);
 
 		System.out.println("\n--- AVAILABLE QUIZZES (" + chosenSubject + ") ---");
 		ArrayList<Quiz> available = new ArrayList<>();
@@ -734,7 +850,7 @@ public class Main {
 					&& q.subject.equalsIgnoreCase(chosenSubject)
 					&& quizReachesStudent(q, student)) {
 				available.add(q);
-				QuizGrade g = findGrade(student, q);
+				QuizGrade g = findGrade(student, q.name);
 				String state;
 				if (g != null) {
 					state = "Taken - " + g.Grade + "/" + g.total;
@@ -743,7 +859,13 @@ public class Main {
 				} else {
 					state = "Not taken";
 				}
-				q.quizInfo(" | " + state);
+				System.out.println(q.subject + " - " + q.name
+						+ " | Type: " + q.type
+						+ " | Instructor: " + q.instructor.name
+						+ " | Items: " + q.questions.size()
+						+ " | Time: " + q.timeLimit + " min"
+						+ " | Deadline: " + q.formattedDeadline()
+						+ " | " + state);
 			}
 		}
 
@@ -756,13 +878,19 @@ public class Main {
 		String input = sc.nextLine().trim();
 		if (input.isEmpty()) return;
 
-		Quiz target = findQuiz(available, input);
+		Quiz target = null;
+		for (Quiz q : available) {
+			if (q.name.equalsIgnoreCase(input)) {
+				target = q;
+				break;
+			}
+		}
 
 		if (target == null) {
 			System.out.println("Quiz not found.");
 			return;
 		}
-		if (findGrade(student, target) != null) {
+		if (findGrade(student, target.name) != null) {
 			System.out.println("You already took this quiz. Retakes are not allowed.");
 			return;
 		}
@@ -774,7 +902,6 @@ public class Main {
 		takeQuiz(student, target);
 	}
 
-	// Runs a timed quiz session for the student, records the grade, and prints the answer key
 	static void takeQuiz(Student student, Quiz quiz) {
 		System.out.println("\n===== " + quiz.subject + " - " + quiz.name + " (" + quiz.type + ") =====");
 		System.out.println("Time limit: " + quiz.timeLimit + " minute(s) | Deadline: " + quiz.formattedDeadline());
@@ -820,7 +947,7 @@ public class Main {
 		}
 
 		int total = quiz.questions.size();
-		student.addQuizGrade(new QuizGrade(quiz, score, total));
+		student.addQuizGrade(new QuizGrade(quiz.subject, quiz.name, score, total));
 		quiz.takers++;
 
 		System.out.println("\n===== QUIZ RESULTS & ANSWER KEY =====");
@@ -836,13 +963,11 @@ public class Main {
 		System.out.println("\nQuiz finished! Your total score: " + score + "/" + total);
 	}
 
-	// Formats a duration in milliseconds as MM:SS
 	static String formatTime(long millis) {
 		long totalSeconds = millis / 1000;
 		return String.format("%02d:%02d", totalSeconds / 60, totalSeconds % 60);
 	}
 
-	// Displays the student's quiz grades filtered by a chosen subject
 	static void viewMyGrades(Student student) {
 		System.out.println("\n--- MY GRADES ---");
 		if (student.grades.isEmpty()) {
@@ -852,14 +977,26 @@ public class Main {
 
 		ArrayList<String> subjectsWithGrades = new ArrayList<>();
 		for (QuizGrade g : student.grades) {
-			addUniqueIgnoreCase(subjectsWithGrades, g.quiz.subject);
+			boolean listed = false;
+			for (String subName : subjectsWithGrades) {
+				if (subName.equalsIgnoreCase(g.quizSubject)) listed = true;
+			}
+			if (!listed) subjectsWithGrades.add(g.quizSubject);
 		}
 
-		String chosenSubject = pickFromList("Subjects with grades:", "Pick a subject", subjectsWithGrades, true);
-		if (chosenSubject == null) return;
+		System.out.println("Subjects with grades:");
+		for (int i = 0; i < subjectsWithGrades.size(); i++) {
+			System.out.println("   " + (i + 1) + ". " + subjectsWithGrades.get(i));
+		}
+		int backOption = subjectsWithGrades.size() + 1;
+		System.out.println("   " + backOption + ". Back");
+		int choice = readInt("Pick a subject (1-" + backOption + "): ", 1, backOption);
+		if (choice == backOption) return;
+
+		String chosenSubject = subjectsWithGrades.get(choice - 1);
 		System.out.println("\n--- " + chosenSubject + " GRADES ---");
 		for (QuizGrade g : student.grades) {
-			if (g.quiz.subject.equalsIgnoreCase(chosenSubject)) {
+			if (g.quizSubject.equalsIgnoreCase(chosenSubject)) {
 				g.viewQuizGrade();
 			}
 		}
@@ -929,7 +1066,7 @@ public class Main {
 					System.out.println(idError);
 					continue;
 				}
-				if (findUserById(newId) != null) {
+				if (idExists(newId)) {
 					System.out.println("That ID is already taken.");
 					continue;
 				}
@@ -950,14 +1087,23 @@ public class Main {
 					System.out.println("Block must be a single letter.");
 				}
 
-				users.add(new Student(name, newId, password, "BSIT", year, block));
+				users.add(new Student(name, newId, password, role, "BSIT", year, block));
 			} else {
 				users.add(new User(name, newId, password, role));
 			}
 
 			System.out.println("User added! ID: " + newId);
 
-			if (!confirm("\nCreate another user? (y/n): ")) return;
+			while (true) {
+				System.out.print("\nCreate another user? (y/n): ");
+				String again = sc.nextLine().trim().toLowerCase();
+				if (again.equals("y") || again.equals("yes")) {
+					break;
+				} else if (again.equals("n") || again.equals("no")) {
+					return;
+				}
+				System.out.println("Please enter y or n.");
+			}
 		}
 	}
 
@@ -974,7 +1120,13 @@ public class Main {
 				return;
 			}
 
-			User target = findUserById(id);
+			User target = null;
+			for (User u : users) {
+				if (u.id.equals(id)) {
+					target = u;
+					break;
+				}
+			}
 
 			if (target == null) {
 				System.out.println("User does not exist.");
@@ -985,7 +1137,8 @@ public class Main {
 				continue;
 			}
 
-			if (confirm("Confirm removal of " + target.name + " (" + target.role + ")? (y/n): ")) {
+			System.out.print("Confirm removal of " + target.name + " (" + target.role + ")? (y/n): ");
+			if (sc.nextLine().trim().equalsIgnoreCase("y")) {
 				users.remove(target);
 				// an instructor's quizzes go away with them
 				final User removed = target;
@@ -1009,15 +1162,23 @@ public class Main {
 				}
 				System.out.println("User has successfully been removed.");
 
-				if (!confirm("\nRemove another user? (y/n): ")) return;
-				viewUsers();
+				while (true) {
+					System.out.print("\nRemove another user? (y/n): ");
+					String again = sc.nextLine().trim().toLowerCase();
+					if (again.equals("y") || again.equals("yes")) {
+						viewUsers();
+						break;
+					} else if (again.equals("n") || again.equals("no")) {
+						return;
+					}
+					System.out.println("Please enter y or n.");
+				}
 			} else {
 				System.out.println("Cancelled.");
 			}
 		}
 	}
 
-	// Lists all registered users, including assigned subjects and blocks for instructors
 	static void viewUsers() {
 		System.out.println("\n--- USERS ---");
 		if (users.isEmpty()) {
@@ -1034,7 +1195,7 @@ public class Main {
 					if (sub.instructor != u) continue;
 					any = true;
 					System.out.println("      Subject: " + sub.name
-							+ " | Blocks: " + sub.formattedBlocks());
+							+ " | Blocks: " + (sub.blocks.isEmpty() ? "(none)" : String.join(", ", sub.blocks)));
 				}
 				if (!any) System.out.println("      Subject: (none assigned)");
 			}
@@ -1064,12 +1225,12 @@ public class Main {
 		return last + ", " + first + " " + initial + ".";
 	}
 
-	// Returns the user with this ID, or null if not found
-	static User findUserById(String id) {
+	// true if a user already has this ID
+	static boolean idExists(String id) {
 		for (User u : users) {
-			if (u.id.equals(id)) return u;
+			if (u.id.equals(id)) return true;
 		}
-		return null;
+		return false;
 	}
 
 
@@ -1078,39 +1239,8 @@ public class Main {
 	//                       HELPERS
 	// =====================================================
 
-	// Adds value to list only if no case-insensitive match is already present
-	static void addUniqueIgnoreCase(List<String> list, String value) {
-		for (String existing : list) {
-			if (existing.equalsIgnoreCase(value)) return;
-		}
-		list.add(value);
-	}
-
-	// Prints a numbered list of items and returns the chosen item, or null if Back is selected
-	static String pickFromList(String heading, String promptLabel, List<String> items, boolean allowBack) {
-		if (heading != null) {
-			System.out.println(heading);
-		}
-		for (int i = 0; i < items.size(); i++) {
-			System.out.println("   " + (i + 1) + ". " + items.get(i));
-		}
-		int max = allowBack ? items.size() + 1 : items.size();
-		if (allowBack) {
-			System.out.println("   " + max + ". Back");
-		}
-		int choice = readInt(promptLabel + " (1-" + max + "): ", 1, max);
-		if (allowBack && choice == max) return null;
-		return items.get(choice - 1);
-	}
-
-	// Finds a quiz by name (case-insensitive) across all quizzes, or returns null
 	static Quiz findQuiz(String name) {
-		return findQuiz(quizzes, name);
-	}
-
-	// Finds a quiz by name (case-insensitive) in the given list, or returns null
-	static Quiz findQuiz(List<Quiz> list, String name) {
-		for (Quiz q : list) {
+		for (Quiz q : quizzes) {
 			if (q.name.equalsIgnoreCase(name)) return q;
 		}
 		return null;
@@ -1126,11 +1256,17 @@ public class Main {
 
 	// A student only sees quizzes whose instructor teaches that subject to the student's block
 	static boolean quizReachesStudent(Quiz quiz, Student student) {
-		Subject sub = findSubject(quiz.subject, quiz.instructor);
-		return sub != null && sub.blocks.contains(student.getBlockLabel());
+		String label = student.course + " " + student.Year + "-" + student.Block;
+		for (Subject sub : subjects) {
+			if (sub.instructor == quiz.instructor
+					&& sub.name.equalsIgnoreCase(quiz.subject)
+					&& sub.blocks.contains(label)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
-	// Finds the first subject matching the given name (case-insensitive), or returns null
 	static Subject findSubject(String name) {
 		for (Subject sub : subjects) {
 			if (sub.name.equalsIgnoreCase(name)) return sub;
@@ -1139,22 +1275,11 @@ public class Main {
 	}
 
 	// Returns the student's grade for a quiz, or null if they haven't taken it
-	static QuizGrade findGrade(Student student, Quiz quiz) {
+	static QuizGrade findGrade(Student student, String quizName) {
 		for (QuizGrade g : student.grades) {
-			if (g.quiz == quiz) return g;
+			if (g.quizName.equalsIgnoreCase(quizName)) return g;
 		}
 		return null;
-	}
-
-	// Asks a yes/no question and returns true for y/yes, false for n/no
-	static boolean confirm(String prompt) {
-		while (true) {
-			System.out.print(prompt);
-			String ans = sc.nextLine().trim().toLowerCase();
-			if (ans.equals("y") || ans.equals("yes")) return true;
-			if (ans.equals("n") || ans.equals("no")) return false;
-			System.out.println("Please enter y or n.");
-		}
 	}
 
 	// Re-asks until the input isn't blank

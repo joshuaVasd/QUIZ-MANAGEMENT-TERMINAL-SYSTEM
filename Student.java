@@ -5,26 +5,24 @@ public class Student extends User {
 		char Block;
 		ArrayList<QuizGrade> grades = new ArrayList<>();
 
-		// Creates a student account with the STUDENT role and course/year/block details
-		Student(String name, String id, String password, String course, int Year, char Block) {
-			super(name, id, password, "STUDENT");
+		Student(String name, String id, String password, String role, String course, int Year, char Block) {
+			super(name, id, password, role);
 			this.course = course;
 			this.Year = Year;
 			this.Block = Block;
 		}
 
-		// Returns the student's formatted block label (e.g. "BSIT 2-D")
-		public String getBlockLabel() {
-			return course + " " + Year + "-" + Block;
-		}
-
-		// Prints the student's info including their block label
 		@Override
 		public void userInfo() {
-			System.out.println("ID: " + id + " | Name: " + name + " | Role: " + role + " | " + getBlockLabel());
+			System.out.println("ID: " + id + " | Name: " + name + " | Role: " + role + " | " + course + " " + Year + "-" + Block);
 		}
 
-		// Records a completed quiz grade for this student
+		public void grades(){
+			for(QuizGrade q : grades){
+                q.viewQuizGrade();
+            }
+		}
+
         public void addQuizGrade(QuizGrade grade){
             grades.add(grade);
         }
