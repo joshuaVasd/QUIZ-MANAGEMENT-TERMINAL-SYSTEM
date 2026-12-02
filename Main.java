@@ -317,9 +317,8 @@ public class Main {
 			if (!(u instanceof Student)) continue;
 			Student s = (Student) u;
 			for (QuizGrade g : s.grades) {
-				Quiz q = findQuiz(g.quizName);
-				if (q != null && q.instructor == instructor) {
-					addUniqueIgnoreCase(subjectsWithGrades, g.quizSubject);
+				if (g.quiz.instructor == instructor) {
+					addUniqueIgnoreCase(subjectsWithGrades, g.quiz.subject);
 				}
 			}
 		}
@@ -338,8 +337,7 @@ public class Main {
 			if (!(u instanceof Student)) continue;
 			Student s = (Student) u;
 			for (QuizGrade g : s.grades) {
-				Quiz q = findQuiz(g.quizName);
-				if (q != null && q.instructor == instructor && g.quizSubject.equalsIgnoreCase(chosenSubject)) {
+				if (g.quiz.instructor == instructor && g.quiz.subject.equalsIgnoreCase(chosenSubject)) {
 					studentsWithGrades.add(s);
 					break;
 				}
@@ -371,8 +369,7 @@ public class Main {
 		System.out.println();
 		student.userInfo();
 		for (QuizGrade g : student.grades) {
-			Quiz q = findQuiz(g.quizName);
-			if (q != null && q.instructor == instructor && g.quizSubject.equalsIgnoreCase(subject)) {
+			if (g.quiz.instructor == instructor && g.quiz.subject.equalsIgnoreCase(subject)) {
 				System.out.print("   ");
 				g.viewQuizGrade();
 			}
@@ -728,7 +725,7 @@ public class Main {
 					&& q.subject.equalsIgnoreCase(chosenSubject)
 					&& quizReachesStudent(q, student)) {
 				available.add(q);
-				QuizGrade g = findGrade(student, q.name);
+				QuizGrade g = findGrade(student, q);
 				String state;
 				if (g != null) {
 					state = "Taken - " + g.Grade + "/" + g.total;
@@ -756,7 +753,7 @@ public class Main {
 			System.out.println("Quiz not found.");
 			return;
 		}
-		if (findGrade(student, target.name) != null) {
+		if (findGrade(student, target) != null) {
 			System.out.println("You already took this quiz. Retakes are not allowed.");
 			return;
 		}
@@ -813,7 +810,7 @@ public class Main {
 		}
 
 		int total = quiz.questions.size();
-		student.addQuizGrade(new QuizGrade(quiz.subject, quiz.name, score, total));
+		student.addQuizGrade(new QuizGrade(quiz, score, total));
 		quiz.takers++;
 
 		System.out.println("\n===== QUIZ RESULTS & ANSWER KEY =====");
@@ -843,14 +840,14 @@ public class Main {
 
 		ArrayList<String> subjectsWithGrades = new ArrayList<>();
 		for (QuizGrade g : student.grades) {
-			addUniqueIgnoreCase(subjectsWithGrades, g.quizSubject);
+			addUniqueIgnoreCase(subjectsWithGrades, g.quiz.subject);
 		}
 
 		String chosenSubject = pickFromList("Subjects with grades:", "Pick a subject", subjectsWithGrades, true);
 		if (chosenSubject == null) return;
 		System.out.println("\n--- " + chosenSubject + " GRADES ---");
 		for (QuizGrade g : student.grades) {
-			if (g.quizSubject.equalsIgnoreCase(chosenSubject)) {
+			if (g.quiz.subject.equalsIgnoreCase(chosenSubject)) {
 				g.viewQuizGrade();
 			}
 		}
@@ -1126,9 +1123,9 @@ public class Main {
 	}
 
 	// Returns the student's grade for a quiz, or null if they haven't taken it
-	static QuizGrade findGrade(Student student, String quizName) {
+	static QuizGrade findGrade(Student student, Quiz quiz) {
 		for (QuizGrade g : student.grades) {
-			if (g.quizName.equalsIgnoreCase(quizName)) return g;
+			if (g.quiz == quiz) return g;
 		}
 		return null;
 	}

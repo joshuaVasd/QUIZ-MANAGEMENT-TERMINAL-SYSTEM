@@ -1,17 +1,15 @@
 public class QuizGrade {
-    String quizSubject;
-    String quizName;
+    Quiz quiz;
     int Grade;
     int total;
 
-    QuizGrade(String quizSubject, String quizName, int Grade, int total) {
-        this.quizSubject = quizSubject;
-        this.quizName = quizName;
+    QuizGrade(Quiz quiz, int Grade, int total) {
+        this.quiz = quiz;
         this.Grade = Grade;
         this.total = total;
     }
 
     public void viewQuizGrade() {
-        System.out.println(quizName + " (" + quizSubject + ") : " + Grade + "/" + total);
+        System.out.println(quiz.name + " (" + quiz.subject + ") : " + Grade + "/" + total);
     }
 }
